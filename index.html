@@ -1,257 +1,1364 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>thirdworld.js - 4WD 3D Terrain, Voronoi Fracture & Portals</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: #090d16; color: #e2e8f0; font-family: monospace; overflow: hidden; }
-  canvas { display: block; width: 100vw; height: 100vh; }
-  #hud {
-    position: fixed; top: 16px; left: 16px;
-    background: rgba(9, 13, 22, 0.8); padding: 12px 16px; border: 1px solid #1e293b; border-radius: 6px;
-  }
-  h1 { font-size: 16px; color: #38bdf8; margin-bottom: 6px; }
-  p { font-size: 12px; line-height: 1.5; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HYPER SHATTER 4WD — 3D Driving &amp; Voronoi Destruction</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060911;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      color: #eef4ff;
+    }
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      outline: none;
+    }
+
+    /* HUD Layer */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 22px;
+      z-index: 10;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .hud-card {
+      background: rgba(8, 14, 26, 0.72);
+      border: 1px solid rgba(90, 200, 255, 0.35);
+      border-radius: 10px;
+      padding: 10px 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .stage-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #5cd6ff;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .sector-pill {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(0, 229, 255, 0.18);
+      border: 1px solid rgba(0, 229, 255, 0.5);
+      color: #9bf3ff;
+    }
+    .sector-pill.beta {
+      background: rgba(255, 136, 0, 0.2);
+      border-color: rgba(255, 136, 0, 0.55);
+      color: #ffd08a;
+    }
+    .target-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .target-label {
+      font-size: 12px;
+      color: #9fb3d1;
+      font-weight: 600;
+    }
+    .target-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 12px rgba(92, 214, 255, 0.45);
+    }
+    .target-value span {
+      font-size: 15px;
+      color: #7d96ba;
+      font-weight: 600;
+    }
+
+    .timer-box {
+      text-align: center;
+      min-width: 190px;
+    }
+    .timer-limit {
+      font-size: 32px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 16px rgba(92, 214, 255, 0.45);
+    }
+    .timer-limit.warning {
+      color: #ff5566;
+      text-shadow: 0 0 18px rgba(255, 60, 90, 0.75);
+      animation: pulseWarn 0.6s ease-in-out infinite alternate;
+    }
+    .timer-elapsed {
+      font-size: 12px;
+      color: #9fb3d1;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+    @keyframes pulseWarn {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .controls-card {
+      font-size: 12px;
+      line-height: 1.65;
+      color: #b7c8e0;
+      text-align: right;
+    }
+    .controls-card kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      margin: 0 2px;
+    }
+
+    /* Center Toast / Portal / Shatter Notification */
+    #toast-area {
+      position: fixed;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 15;
+      text-align: center;
+    }
+    .toast-msg {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(10, 20, 38, 0.84);
+      border: 1px solid rgba(0, 229, 255, 0.6);
+      color: #e6fbff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.35);
+      opacity: 0;
+      transform: translateY(-8px) scale(0.95);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Bottom HUD: Speedometer & Boost */
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .mini-radar {
+      width: 150px;
+      height: 150px;
+      border-radius: 12px;
+      background: rgba(8, 14, 26, 0.76);
+      border: 1px solid rgba(90, 200, 255, 0.35);
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+    #radar-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .speed-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 20px;
+      min-width: 250px;
+    }
+    .speed-gauge {
+      position: relative;
+      width: 84px;
+      height: 84px;
+    }
+    .speed-gauge svg {
+      width: 84px;
+      height: 84px;
+      transform: rotate(135deg);
+    }
+    .speed-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 8;
+      stroke-linecap: round;
+    }
+    .speed-arc {
+      fill: none;
+      stroke: #00e5ff;
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke 0.15s;
+    }
+    .speed-info {
+      display: flex;
+      flex-direction: column;
+    }
+    .speed-num {
+      font-size: 40px;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+    .speed-unit {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6bcfff;
+      letter-spacing: 0.12em;
+      margin-top: 2px;
+    }
+    .boost-bar-wrap {
+      margin-top: 8px;
+      width: 128px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .boost-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #00d2ff, #ff8800);
+      transition: width 0.06s linear;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(10, 18, 34, 0.72), rgba(4, 7, 14, 0.92));
+      backdrop-filter: blur(8px);
+      transition: opacity 0.28s ease;
+    }
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .modal {
+      max-width: 560px;
+      width: 90%;
+      background: rgba(12, 20, 36, 0.92);
+      border: 1px solid rgba(92, 214, 255, 0.45);
+      border-radius: 16px;
+      padding: 32px 34px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(0, 195, 255, 0.18);
+    }
+    .modal h1 {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      background: linear-gradient(135deg, #ffffff 0%, #63e2ff 55%, #ff9d3b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .modal p {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #bfd0ea;
+      margin-bottom: 20px;
+    }
+    .feature-list {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #d6e4f7;
+    }
+    .feature-list strong {
+      color: #5cd6ff;
+    }
+    .btn-primary {
+      display: inline-block;
+      padding: 13px 36px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #05101d;
+      background: linear-gradient(135deg, #56e4ff, #1ca6ff);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(28, 166, 255, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(28, 166, 255, 0.65);
+    }
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .stat-box .k {
+      font-size: 11px;
+      color: #8aa2c4;
+      text-transform: uppercase;
+    }
+    .stat-box .v {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 720px) {
+      .controls-card { display: none; }
+      .mini-radar { width: 112px; height: 112px; }
+      .speed-card { min-width: 195px; padding: 10px 14px; }
+      .speed-num { font-size: 30px; }
+    }
+  </style>
 </head>
 <body>
-<div id="hud">
-  <h1>thirdworld.js // 4WD Terrain & Voronoi Fracture</h1>
-  <p>[W/S または ↑/↓] アクセル / バック</p>
-  <p>[A/D または ←/→] ステアリング</p>
-  <p>[R キー] ボロノイ剛体ブロック再生成</p>
-  <p id="status">状態: 走行中 | ポータル距離: --</p>
-</div>
-<canvas id="c"></canvas>
+  <canvas id="game-canvas"></canvas>
 
-<script>
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-const statusEl = document.getElementById('status');
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-card">
+        <div class="stage-badge">
+          <span id="hud-stage">STAGE 1 / 3</span>
+          <span id="hud-sector" class="sector-pill">SECTOR ALPHA</span>
+        </div>
+        <div class="target-row">
+          <span class="target-label">残りターゲット</span>
+          <div class="target-value" id="hud-targets">0 <span>/ 0</span></div>
+        </div>
+      </div>
 
-// キー入力
-const keys = {};
-window.addEventListener('keydown', e => {
-  keys[e.key.toLowerCase()] = true;
-  if (e.key.toLowerCase() === 'r') spawnVoronoiMonolith();
-});
-window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+      <div class="hud-card timer-box">
+        <div class="stage-badge">TIME REMAINING</div>
+        <div class="timer-limit" id="hud-time-left">01:30.0</div>
+        <div class="timer-elapsed">経過時間: <span id="hud-elapsed">00:00.0</span></div>
+      </div>
 
-// 3D地形の高さ関数
-function getTerrainY(x, z) {
-  return Math.sin(x * 0.08) * 2.2 + Math.cos(z * 0.08) * 2.2 + Math.sin((x + z) * 0.04) * 1.5;
-}
+      <div class="hud-card controls-card">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 運転</div>
+        <div><kbd>SPACE</kbd> ブレーキ &nbsp;|&nbsp; <kbd>SHIFT</kbd> ブースト</div>
+        <div><kbd>R</kbd> 車両リセット</div>
+      </div>
+    </div>
 
-// 4WD車両ステート
-const car = { x: 0, y: 0, z: 0, yaw: 0, speed: 0 };
+    <div id="toast-area">
+      <div class="toast-msg" id="toast-msg">SHATTER!</div>
+    </div>
 
-// 空間ポータル座標
-const portalA = { x: 25, z: 25, color: '#a855f7' };
-const portalB = { x: -30, z: -20, color: '#10b981' };
-let portalCooldown = 0;
+    <div class="hud-bottom">
+      <div class="mini-radar">
+        <canvas id="radar-canvas" width="150" height="150"></canvas>
+      </div>
 
-// ボロノイ剛体破片リスト
-let shards = [];
-function spawnVoronoiMonolith() {
-  shards = [];
-  const cx = car.x + Math.sin(car.yaw) * 18;
-  const cz = car.z + Math.cos(car.yaw) * 18;
-  const baseY = getTerrainY(cx, cz);
+      <div class="hud-card speed-card">
+        <div class="speed-gauge">
+          <svg viewBox="0 0 100 100">
+            <circle class="speed-bg" cx="50" cy="50" r="40" stroke-dasharray="188.5 251.3"></circle>
+            <circle class="speed-arc" id="speed-arc" cx="50" cy="50" r="40" stroke-dasharray="0 251.3"></circle>
+          </svg>
+        </div>
+        <div class="speed-info">
+          <div class="speed-num" id="hud-speed">0</div>
+          <div class="speed-unit">KM/H</div>
+          <div class="boost-bar-wrap">
+            <div class="boost-bar-fill" id="hud-boost"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  // 簡易ボロノイセル分割（16個の剛体破片を生成）
-  for (let i = 0; i < 16; i++) {
-    const ox = (Math.random() - 0.5) * 3.5;
-    const oy = Math.random() * 4.0 + 0.5;
-    const oz = (Math.random() - 0.5) * 3.5;
-    shards.push({
-      x: cx + ox, y: baseY + oy, z: cz + oz,
-      vx: 0, vy: 0, vz: 0,
-      size: 0.7 + Math.random() * 0.6,
-      fractured: false,
-      color: i % 2 === 0 ? '#f97316' : '#fb923c'
+  <!-- Start / Result Modal -->
+  <div class="overlay" id="overlay">
+    <div class="modal" id="modal-content">
+      <h1 id="modal-title">HYPER SHATTER 4WD</h1>
+      <p id="modal-desc">
+        起伏に富んだ3Dフィールドを4WDバギーで駆け抜け、ボロノイ構造体（クリスタル＆ウォール）を体当たりで粉砕せよ！
+      </p>
+      <div class="feature-list" id="modal-features">
+        <div>・<strong>4WDサスペンション物理</strong>：急斜面や起伏を乗り越えるオフロード走行</div>
+        <div>・<strong>ボロノイ剛体破砕</strong>：衝突点からリアルに砕け散る破壊ターゲット</div>
+        <div>・<strong>シームレス空間ポータル</strong>：別エリア（Sector Beta）へ即時空間転移</div>
+      </div>
+      <div class="result-stats" id="result-stats" style="display:none;">
+        <div class="stat-box"><div class="k">STAGE TIME</div><div class="v" id="stat-time">00:00.0</div></div>
+        <div class="stat-box"><div class="k">SHATTERED</div><div class="v" id="stat-shatter">0</div></div>
+      </div>
+      <button class="btn-primary" id="btn-start">START DRIVE</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { TW } from './thirdworld.js';
+
+    // =========================================================================
+    // 1. STAGE DEFINITIONS & GAME STATE
+    // =========================================================================
+    const STAGES = [
+      {
+        name: 'STAGE 1 — CANYON SHATTER',
+        timeLimit: 90,
+        seed: 2026,
+        maxHeight: 9.5,
+        noiseScale: 0.026,
+        alphaTargets: 4,
+        betaTargets: 4,
+        skyTop: 0x0a1c3f,
+        skyHorizon: 0x4b7cb5,
+        fogColor: 0x2c4b75
+      },
+      {
+        name: 'STAGE 2 — CRIMSON RIDGE',
+        timeLimit: 100,
+        seed: 4096,
+        maxHeight: 12.5,
+        noiseScale: 0.031,
+        alphaTargets: 5,
+        betaTargets: 5,
+        skyTop: 0x2b0f26,
+        skyHorizon: 0xc25b49,
+        fogColor: 0x612f38
+      },
+      {
+        name: 'STAGE 3 — HYPERSPACE APEX',
+        timeLimit: 115,
+        seed: 8192,
+        maxHeight: 14.0,
+        noiseScale: 0.034,
+        alphaTargets: 6,
+        betaTargets: 6,
+        skyTop: 0x051428,
+        skyHorizon: 0x168099,
+        fogColor: 0x0f3b52
+      }
+    ];
+
+    const canvas = document.getElementById('game-canvas');
+    const radarCanvas = document.getElementById('radar-canvas');
+    const radarCtx = radarCanvas.getContext('2d');
+
+    const ui = {
+      hudStage: document.getElementById('hud-stage'),
+      hudSector: document.getElementById('hud-sector'),
+      hudTargets: document.getElementById('hud-targets'),
+      hudTimeLeft: document.getElementById('hud-time-left'),
+      hudElapsed: document.getElementById('hud-elapsed'),
+      hudSpeed: document.getElementById('hud-speed'),
+      hudBoost: document.getElementById('hud-boost'),
+      speedArc: document.getElementById('speed-arc'),
+      toast: document.getElementById('toast-msg'),
+      overlay: document.getElementById('overlay'),
+      modalTitle: document.getElementById('modal-title'),
+      modalDesc: document.getElementById('modal-desc'),
+      modalFeatures: document.getElementById('modal-features'),
+      resultStats: document.getElementById('result-stats'),
+      statTime: document.getElementById('stat-time'),
+      statShatter: document.getElementById('stat-shatter'),
+      btnStart: document.getElementById('btn-start')
+    };
+
+    const game = new TW.Game(canvas, {
+      shadows: true,
+      shadowMapSize: 1024,
+      clearColor: 0x09111e,
+      fixedDelta: 1 / 60
     });
-  }
-}
-spawnVoronoiMonolith();
+    game.renderer.enablePostProcessing({
+      bloom: { enabled: true, threshold: 0.76, intensity: 0.62, iterations: 2 },
+      fxaa: { enabled: true },
+      vignette: { enabled: true, intensity: 0.28, smoothness: 0.45 },
+      colorGrading: { enabled: true, exposure: 1.05, contrast: 1.05, saturation: 1.1 }
+    });
 
-// 3D -> 2D 透視投影
-function project(x, y, z, cam) {
-  const dx = x - cam.x;
-  const dy = y - cam.y;
-  const dz = z - cam.z;
+    let currentStageIdx = 0;
+    let gameState = 'menu'; // 'menu' | 'playing' | 'clear' | 'gameover'
+    let stageTimeLeft = 90;
+    let stageElapsed = 0;
+    let totalElapsed = 0;
+    let totalShattered = 0;
+    let boostFuel = 1.0;
+    let toastTimer = 0;
 
-  const cosY = Math.cos(-cam.yaw);
-  const sinY = Math.sin(-cam.yaw);
-  const rx = dx * cosY - dz * sinY;
-  const rz = dx * sinY + dz * cosY;
+    // Active Scene Objects
+    let scene = null;
+    let terrain = null;
+    let vehicle = null;
+    let chassis = null;
+    let portalAlpha = null;
+    let portalBeta = null;
+    let portalSystem = null;
+    let particles = null;
+    let trailLeft = null;
+    let trailRight = null;
+    let dirLight = null;
+    let targets = [];
+    let pendingFractures = [];
+    let activeShards = [];
+    let currentSector = 'ALPHA'; // 'ALPHA' (z < 0) | 'BETA' (z >= 0)
+    let prevPosZ = -70;
 
-  const pitch = 0.25;
-  const cosP = Math.cos(pitch);
-  const sinP = Math.sin(pitch);
-  const ry = dy * cosP - rz * sinP;
-  const fz = dy * sinP + rz * cosP;
+    // Reusable scratch vectors
+    const _vA = new TW.Vector3();
+    const _vB = new TW.Vector3();
+    const _vC = new TW.Vector3();
+    const _camDesiredPos = new TW.Vector3();
+    const _camDesiredTarget = new TW.Vector3();
+    const _trailPos = new TW.Vector3();
 
-  if (fz <= 0.5) return null;
-  const fov = 500;
-  return {
-    sx: canvas.width / 2 + (rx / fz) * fov,
-    sy: canvas.height / 2 - (ry / fz) * fov,
-    scale: fov / fz
-  };
-}
+    // =========================================================================
+    // 2. PROCEDURAL TEXTURES & AUDIO SYNTHESIS
+    // =========================================================================
+    const grassTex = TW.Texture3D.createGrid(256, 8, '#1b3a2c', '#296e52', 2);
+    const rockTex = TW.Texture3D.createGrid(256, 8, '#282c38', '#48546b', 2);
+    const snowTex = TW.Texture3D.createGrid(256, 8, '#6585a8', '#a8d5ff', 2);
 
-function update() {
-  // 4WD走行物理
-  if (keys['w'] || keys['arrowup']) car.speed += 0.025;
-  if (keys['s'] || keys['arrowdown']) car.speed -= 0.02;
-  car.speed *= 0.95;
-
-  const turn = (keys['a'] || keys['arrowleft'] ? -1 : 0) + (keys['d'] || keys['arrowright'] ? 1 : 0);
-  car.yaw += turn * 0.04 * (car.speed >= 0 ? 1 : -1);
-
-  car.x += Math.sin(car.yaw) * car.speed;
-  car.z += Math.cos(car.yaw) * car.speed;
-  car.y = getTerrainY(car.x, car.z) + 0.6;
-
-  // 空間ポータル判定
-  if (portalCooldown > 0) portalCooldown--;
-  const distA = Math.hypot(car.x - portalA.x, car.z - portalA.z);
-  const distB = Math.hypot(car.x - portalB.x, car.z - portalB.z);
-  if (portalCooldown === 0) {
-    if (distA < 3.0) {
-      car.x = portalB.x; car.z = portalB.z; portalCooldown = 60;
-    } else if (distB < 3.0) {
-      car.x = portalA.x; car.z = portalA.z; portalCooldown = 60;
+    // Engine hum Web Audio node (continuous, pitch modulated by speed)
+    let engineOsc = null;
+    let engineGain = null;
+    function ensureEngineAudio() {
+      if (engineOsc) return;
+      const ctx = game.audio._ensureContext();
+      if (!ctx) return;
+      engineOsc = ctx.createOscillator();
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.value = 55;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 260;
+      engineGain = ctx.createGain();
+      engineGain.gain.value = 0.0;
+      engineOsc.connect(filter);
+      filter.connect(engineGain);
+      engineGain.connect(game.audio.masterGain);
+      engineOsc.start();
     }
-  }
-  statusEl.textContent = `状態: ${portalCooldown > 0 ? 'ポータル転移完了!' : '4WD走行中'} | ポータルA距離: ${distA.toFixed(1)}m`;
 
-  // ボロノイ剛体破砕の物理演算
-  for (const s of shards) {
-    const d = Math.hypot(car.x - s.x, car.z - s.z);
-    if (!s.fractured && d < 2.8) {
-      s.fractured = true;
-      const angle = Math.atan2(s.x - car.x, s.z - car.z) + (Math.random() - 0.5) * 0.8;
-      const impulse = Math.max(0.4, Math.abs(car.speed) * 1.8);
-      s.vx = Math.sin(angle) * impulse;
-      s.vy = 0.3 + Math.random() * 0.4;
-      s.vz = Math.cos(angle) * impulse;
+    function updateEngineAudio(speedAbs, boosting) {
+      if (!engineOsc || !engineGain || !game.audio.ctx) return;
+      const t = game.audio.ctx.currentTime;
+      if (gameState !== 'playing') {
+        engineGain.gain.setTargetAtTime(0.0, t, 0.05);
+        return;
+      }
+      const norm = Math.min(1, speedAbs / 45);
+      const targetFreq = 48 + norm * 115 + (boosting ? 38 : 0);
+      const targetVol = 0.045 + norm * 0.065 + (boosting ? 0.03 : 0);
+      engineOsc.frequency.setTargetAtTime(targetFreq, t, 0.04);
+      engineGain.gain.setTargetAtTime(targetVol, t, 0.05);
     }
-    if (s.fractured) {
-      s.x += s.vx; s.y += s.vy; s.z += s.vz;
-      s.vy -= 0.025; // 重力
-      const floorY = getTerrainY(s.x, s.z) + s.size * 0.5;
-      if (s.y < floorY) {
-        s.y = floorY;
-        s.vy *= -0.4;
-        s.vx *= 0.85;
-        s.vz *= 0.85;
+
+    function showToast(msg, duration = 1.6) {
+      ui.toast.textContent = msg;
+      ui.toast.classList.add('show');
+      toastTimer = duration;
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, sec);
+      const m = Math.floor(s / 60);
+      const rem = s - m * 60;
+      const whole = Math.floor(rem);
+      const tenth = Math.floor((rem - whole) * 10);
+      return `${String(m).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenth}`;
+    }
+
+    // =========================================================================
+    // 3. BUILD STAGE & TERRAIN (TWO SECTORS CONNECTED BY PORTALS)
+    // =========================================================================
+    function buildStage(stageIdx) {
+      if (scene) {
+        scene.dispose();
+        scene = null;
+      }
+      targets = [];
+      pendingFractures = [];
+      activeShards = [];
+
+      const cfg = STAGES[stageIdx];
+      stageTimeLeft = cfg.timeLimit;
+      stageElapsed = 0;
+      boostFuel = 1.0;
+      currentSector = 'ALPHA';
+
+      const cam = new TW.Camera3D({
+        fov: 64,
+        near: 0.3,
+        far: 450,
+        position: new TW.Vector3(0, 8, -95),
+        target: new TW.Vector3(0, 2, -70)
+      });
+
+      scene = new TW.Scene3D({
+        camera: cam,
+        backgroundColor: cfg.fogColor,
+        fog: true,
+        fogColor: cfg.fogColor,
+        fogNear: 55,
+        fogFar: 210
+      });
+
+      scene.add(new TW.SkyDome3D({
+        topColor: cfg.skyTop,
+        horizonColor: cfg.skyHorizon,
+        bottomColor: 0x090d16,
+        sunDirection: new TW.Vector3(-0.45, -0.55, -0.5)
+      }));
+
+      // Lights
+      scene.add(new TW.AmbientLight(0x9ab8e8, 0.45));
+      dirLight = new TW.DirectionalLight(0xfff2dc, 1.35, new TW.Vector3(-0.45, -0.85, -0.4));
+      dirLight.shadowOrthoSize = 48;
+      dirLight.shadowNear = 2;
+      dirLight.shadowFar = 160;
+      scene.add(dirLight);
+
+      // Terrain with central dividing ridge (z = 0) separating Sector Alpha (z < -12) and Sector Beta (z > 12)
+      terrain = new TW.Terrain3D({
+        width: 240,
+        depth: 240,
+        segmentsX: 84,
+        segmentsZ: 84,
+        maxHeight: cfg.maxHeight,
+        seed: cfg.seed,
+        noiseScale: cfg.noiseScale,
+        octaves: 4,
+        uvTiling: 24,
+        grassColor: 0x3b6e57,
+        rockColor: 0x4b5366,
+        snowColor: 0x9ecbff,
+        heightFn: (wx, wz) => {
+          // Smooth procedural hills + flat-ish spawn & portal pads + central ridge
+          const n1 = Math.sin(wx * cfg.noiseScale + cfg.seed * 0.1) * Math.cos(wz * cfg.noiseScale * 1.1) * cfg.maxHeight * 0.55;
+          const n2 = Math.sin((wx + wz) * cfg.noiseScale * 2.1 + cfg.seed) * cfg.maxHeight * 0.25;
+          let h = n1 + n2;
+
+          // Dividing mountain barrier around z = 0 so portal is the true gateway between sectors
+          const barrierDist = Math.abs(wz);
+          if (barrierDist < 12) {
+            const ridge = Math.cos((barrierDist / 12) * Math.PI * 0.5);
+            h += ridge * ridge * 19.0;
+          }
+
+          // Flatten slightly near Alpha spawn (0, -78) and Portal pads (0, -24) & (0, 24)
+          const padAlpha = Math.hypot(wx - 0, wz - (-24));
+          if (padAlpha < 12) h *= Math.max(0.2, padAlpha / 12);
+          const padBeta = Math.hypot(wx - 0, wz - 24);
+          if (padBeta < 12) h *= Math.max(0.2, padBeta / 12);
+          const spawnPad = Math.hypot(wx - 0, wz - (-78));
+          if (spawnPad < 14) h *= Math.max(0.25, spawnPad / 14);
+
+          return h;
+        }
+      });
+      terrain.setLayerTextures(grassTex, rockTex, snowTex);
+      scene.add(terrain);
+      scene.physics.terrain = terrain;
+
+      // Particles & Trails
+      particles = new TW.Particles3D(640, { gravity: -14, drag: 0.96, additive: true });
+      scene.add(particles);
+
+      trailLeft = new TW.Trail3D({ maxPoints: 36, width: 0.35, lifeTime: 0.55, color: 0x00e5ff });
+      trailRight = new TW.Trail3D({ maxPoints: 36, width: 0.35, lifeTime: 0.55, color: 0x00e5ff });
+      scene.add(trailLeft);
+      scene.add(trailRight);
+
+      // Build 4WD Vehicle
+      buildVehicle();
+
+      // Build Portals connecting Sector Alpha (z = -24) <-> Sector Beta (z = +24)
+      buildPortals();
+
+      // Build Voronoi Destructible Targets in both Sectors
+      buildTargets(cfg);
+
+      // Boundary walls around the 240x240 arena
+      buildArenaBounds();
+
+      game.setScene(scene);
+      resetVehicle('ALPHA');
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 4. 4WD VEHICLE CONSTRUCTION & SUSPENSION SETUP
+    // =========================================================================
+    function buildVehicle() {
+      const chassisMat = new TW.Material3D({
+        baseColor: 0x1e88ff,
+        metallic: 0.55,
+        roughness: 0.32,
+        rimColor: 0x45e3ff,
+        rimPower: 3.0
+      });
+      const cabinMat = new TW.Material3D({
+        baseColor: 0x141d2e,
+        metallic: 0.3,
+        roughness: 0.25
+      });
+      const bumperMat = new TW.Material3D({
+        baseColor: 0xff7b00,
+        metallic: 0.45,
+        roughness: 0.35,
+        emissive: 0x331200
+      });
+      const wheelMat = new TW.Material3D({
+        baseColor: 0x191d26,
+        metallic: 0.15,
+        roughness: 0.85
+      });
+
+      chassis = new TW.Entity3D(TW.createBox(1.9, 0.65, 3.8), chassisMat, {
+        name: 'player_4wd',
+        mass: 1350,
+        restitution: 0.2,
+        friction: 0.4,
+        collider: { type: 'obb', halfExtents: new TW.Vector3(0.95, 0.42, 1.9) }
+      });
+      scene.add(chassis);
+
+      // Visual attachments (children of chassis, no collider)
+      const cabin = new TW.Entity3D(TW.createBox(1.45, 0.55, 1.75), cabinMat, { isStatic: true });
+      cabin.position.set(0, 0.55, -0.2);
+      chassis.add(cabin);
+      scene.add(cabin);
+
+      const ramBumper = new TW.Entity3D(TW.createBox(2.05, 0.38, 0.42), bumperMat, { isStatic: true });
+      ramBumper.position.set(0, -0.02, 2.02);
+      chassis.add(ramBumper);
+      scene.add(ramBumper);
+
+      const spoiler = new TW.Entity3D(TW.createBox(1.7, 0.12, 0.45), bumperMat, { isStatic: true });
+      spoiler.position.set(0, 0.72, -1.7);
+      chassis.add(spoiler);
+      scene.add(spoiler);
+
+      // 4 Wheel Meshes
+      const wheelGeom = TW.createCylinder(0.45, 0.45, 0.38, 16, 1);
+      wheelGeom.applyMatrix4(new TW.Matrix4().makeRotationZ(Math.PI * 0.5));
+      const wheelMeshes = [];
+      for (let i = 0; i < 4; i++) {
+        const wm = new TW.Entity3D(wheelGeom, wheelMat, { isStatic: true, name: `wheel_${i}` });
+        scene.add(wm);
+        wheelMeshes.push(wm);
+      }
+
+      vehicle = new TW.Vehicle3D(chassis, scene.physics, {
+        terrain,
+        mass: 1350,
+        maxEngineForce: 52000,
+        maxBrakeForce: 68000,
+        maxSteerAngle: 0.52,
+        lateralFriction: 8.8,
+        rollingResistance: 0.35,
+        angularDamping: 4.2,
+        forwardSign: 1
+      });
+      vehicle.addDefaultFourWheels(1.02, 1.38, -0.14, 0.45, wheelMeshes);
+
+      scene.vehicles = [vehicle];
+
+      // Collision callback for Voronoi shattering
+      chassis.onCollision = (other, manifold) => {
+        if (gameState !== 'playing') return;
+        if (other && other.userData && other.userData.isTarget && !other.userData.shattered) {
+          other.userData.shattered = true;
+          const impactPos = manifold && manifold.point
+            ? manifold.point.clone()
+            : other.position.clone();
+          pendingFractures.push({ entity: other, impactPos });
+        }
+      };
+    }
+
+    function resetVehicle(sector = currentSector) {
+      if (!chassis || !terrain) return;
+      const sx = 0;
+      const sz = sector === 'ALPHA' ? -78 : 78;
+      const sy = terrain.getHeightAt(sx, sz) + 2.2;
+
+      chassis.position.set(sx, sy, sz);
+      chassis.rotation.set(0, sector === 'ALPHA' ? 0 : Math.PI, 0);
+      chassis.syncQuaternionFromEuler();
+      chassis.velocity.set(0, 0, 0);
+      chassis.angularVelocity.set(0, 0, 0);
+      chassis.updateWorldMatrix(true);
+
+      trailLeft.clear();
+      trailRight.clear();
+      prevPosZ = sz;
+
+      // Snap camera behind vehicle
+      const fwdZ = sector === 'ALPHA' ? 1 : -1;
+      scene.camera.position.set(sx, sy + 4.5, sz - fwdZ * 10.5);
+      scene.camera.target.set(sx, sy + 1.0, sz + fwdZ * 4.0);
+      scene.camera.updateMatrices();
+    }
+
+    // =========================================================================
+    // 5. SEAMLESS SPATIAL PORTALS (SECTOR ALPHA <-> SECTOR BETA)
+    // =========================================================================
+    function buildPortals() {
+      portalSystem = new TW.PortalSystem3D();
+      portalSystem.teleportCooldown = 0.45;
+      scene.portalSystem = portalSystem;
+
+      const pyA = terrain.getHeightAt(0, -24) + 2.4;
+      const pyB = terrain.getHeightAt(0, 24) + 2.4;
+
+      portalAlpha = new TW.Portal3D({
+        name: 'portal_alpha',
+        width: 6.8,
+        height: 4.8,
+        color: 0x00e5ff,
+        resolution: 512
+      });
+      portalAlpha.position.set(0, pyA, -24);
+      // Faces -Z toward player spawning at -78 (so player enters from +Z? Wait: Portal3D triggers when localZ crosses >0 to <=0!)
+      // Let's rotate portalAlpha by PI around Y so its local +Z faces -Z (toward -78).
+      portalAlpha.rotation.set(0, Math.PI, 0);
+      portalAlpha.syncQuaternionFromEuler();
+      portalAlpha.updateWorldMatrix(false);
+
+      portalBeta = new TW.Portal3D({
+        name: 'portal_beta',
+        width: 6.8,
+        height: 4.8,
+        color: 0xff8800,
+        resolution: 512
+      });
+      portalBeta.position.set(0, pyB, 24);
+      // portalBeta faces +Z (toward +78) with rotation.y = 0, so entering from +Z (>0 -> <=0) exits out of portalAlpha toward -Z!
+      portalBeta.rotation.set(0, 0, 0);
+      portalBeta.syncQuaternionFromEuler();
+      portalBeta.updateWorldMatrix(false);
+
+      portalSystem.linkPortals(portalAlpha, portalBeta);
+      scene.add(portalAlpha);
+      scene.add(portalBeta);
+
+      // Decorative Gate Frames around portals
+      buildPortalFrame(0, pyA, -24, 0x00e5ff);
+      buildPortalFrame(0, pyB, 24, 0xff8800);
+
+      scene.add(new TW.PointLight(0x00e5ff, 3.0, new TW.Vector3(0, pyA + 1.5, -24), 22));
+      scene.add(new TW.PointLight(0xff8800, 3.0, new TW.Vector3(0, pyB + 1.5, 24), 22));
+    }
+
+    function buildPortalFrame(x, y, z, color) {
+      const frameMat = new TW.Material3D({
+        baseColor: 0x1c2536,
+        metallic: 0.7,
+        roughness: 0.25,
+        emissive: color,
+        rimColor: color
+      });
+      const pillarGeom = TW.createBox(0.6, 5.2, 0.8);
+      const topGeom = TW.createBox(8.0, 0.65, 0.9);
+
+      const leftPillar = new TW.Entity3D(pillarGeom, frameMat, { isStatic: true });
+      leftPillar.position.set(x - 3.7, y, z);
+      scene.add(leftPillar);
+
+      const rightPillar = new TW.Entity3D(pillarGeom, frameMat, { isStatic: true });
+      rightPillar.position.set(x + 3.7, y, z);
+      scene.add(rightPillar);
+
+      const topBar = new TW.Entity3D(topGeom, frameMat, { isStatic: true });
+      topBar.position.set(x, y + 2.7, z);
+      scene.add(topBar);
+    }
+
+    // =========================================================================
+    // 6. VORONOI DESTRUCTIBLE TARGETS (CRYSTALS & WALLS)
+    // =========================================================================
+    function buildTargets(cfg) {
+      const crystalMat = new TW.Material3D({
+        baseColor: 0x00f0ff,
+        metallic: 0.25,
+        roughness: 0.15,
+        emissive: 0x084866,
+        rimColor: 0x9bf6ff,
+        rimPower: 2.2
+      });
+      const wallMat = new TW.Material3D({
+        baseColor: 0xff6a2b,
+        metallic: 0.3,
+        roughness: 0.35,
+        emissive: 0x4a1500,
+        rimColor: 0xffbd73,
+        rimPower: 2.5
+      });
+
+      const spawnInSector = (count, zMin, zMax, isBeta) => {
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 1.4 - Math.PI * 0.7;
+          const radius = 26 + (i % 3) * 14;
+          const tx = Math.max(-85, Math.min(85, Math.sin(angle) * radius * 1.35 + (i % 2 === 0 ? -8 : 8)));
+          const tz = zMin + ((i + 0.5) / count) * (zMax - zMin);
+          const ty = terrain.getHeightAt(tx, tz);
+
+          const isWall = i % 2 === 1;
+          const w = isWall ? 4.4 : 2.5;
+          const h = isWall ? 3.2 : 4.0;
+          const d = isWall ? 1.4 : 2.5;
+
+          const geom = TW.createBox(w, h, d);
+          const mat = (isBeta ? wallMat : crystalMat).clone();
+          if (isBeta && !isWall) {
+            mat.setColor(0xffaa00);
+            mat.setEmissive(0x552200);
+          } else if (!isBeta && isWall) {
+            mat.setColor(0x38d9a9);
+            mat.setEmissive(0x0b4a38);
+          }
+
+          const ent = new TW.Entity3D(geom, mat, {
+            name: `target_${isBeta ? 'B' : 'A'}_${i}`,
+            isStatic: true,
+            mass: 45,
+            collider: { type: 'obb', halfExtents: new TW.Vector3(w * 0.5, h * 0.5, d * 0.5) },
+            userData: { isTarget: true, shattered: false, sector: isBeta ? 'BETA' : 'ALPHA' }
+          });
+          ent.position.set(tx, ty + h * 0.48, tz);
+          ent.rotation.y = (i * 0.75) % Math.PI;
+          ent.syncQuaternionFromEuler();
+          ent.updateWorldMatrix(false);
+
+          scene.add(ent);
+          targets.push(ent);
+        }
+      };
+
+      spawnInSector(cfg.alphaTargets, -92, -38, false);
+      spawnInSector(cfg.betaTargets, 38, 92, true);
+    }
+
+    function buildArenaBounds() {
+      const wallMat = new TW.Material3D({ baseColor: 0x1b2436, roughness: 0.9, castShadow: false });
+      const specs = [
+        { x: 0, z: -120, w: 240, d: 4 },
+        { x: 0, z: 120, w: 240, d: 4 },
+        { x: -120, z: 0, w: 4, d: 240 },
+        { x: 120, z: 0, w: 4, d: 240 }
+      ];
+      for (let i = 0; i < specs.length; i++) {
+        const s = specs[i];
+        const b = new TW.Entity3D(TW.createBox(s.w, 16, s.d), wallMat, {
+          isStatic: true,
+          collider: { type: 'aabb', halfExtents: new TW.Vector3(s.w * 0.5, 8, s.d * 0.5) }
+        });
+        b.position.set(s.x, 4, s.z);
+        b.updateWorldMatrix(false);
+        scene.add(b);
       }
     }
-  }
-}
 
-function draw() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  ctx.fillStyle = '#090d16';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // =========================================================================
+    // 7. VORONOI SHATTER PROCESSING & HUD / RADAR UPDATES
+    // =========================================================================
+    function processPendingFractures() {
+      if (pendingFractures.length === 0) return;
 
-  // 追従カメラ
-  const cam = {
-    x: car.x - Math.sin(car.yaw) * 10,
-    y: car.y + 4.5,
-    z: car.z - Math.cos(car.yaw) * 10,
-    yaw: car.yaw
-  };
+      while (pendingFractures.length > 0) {
+        const job = pendingFractures.shift();
+        const target = job.entity;
 
-  // 3D地形グリッド描画
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 1;
-  const step = 3;
-  const gx0 = Math.floor(car.x / step) * step;
-  const gz0 = Math.floor(car.z / step) * step;
-  for (let x = gx0 - 45; x <= gx0 + 45; x += step) {
-    ctx.beginPath();
-    let started = false;
-    for (let z = gz0 - 45; z <= gz0 + 45; z += step) {
-      const p = project(x, getTerrainY(x, z), z, cam);
-      if (p) {
-        if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
-        else ctx.lineTo(p.sx, p.sy);
+        // Voronoi 3D Rigid Body Fracture
+        const shards = TW.Fracture3D.shatter(scene, target, job.impactPos, {
+          cellCount: 11,
+          explosionForce: 15.0,
+          angularSpeed: 9.0,
+          biasToImpact: 0.7,
+          removeOriginal: true
+        });
+
+        for (let i = 0; i < shards.length; i++) {
+          // Inherit slight impact velocity from player vehicle
+          shards[i].velocity.addScaledVector(chassis.velocity, 0.35);
+          activeShards.push({ entity: shards[i], life: 3.4 });
+        }
+
+        // Particles + Camera Shake + Spatial Sound
+        particles.emitBurst(36, job.impactPos, 14, 0.75, 18, target.userData.sector === 'BETA' ? 0xffaa33 : 0x44f0ff);
+        scene.camera.shake3D(0.55, 0.32, 32);
+        game.audio.playNoise(0.28, 2600, 0.35, job.impactPos);
+        game.audio.playTone(320, 0.22, 'triangle', 0.28, job.impactPos, 95);
+
+        totalShattered++;
+        const remaining = countRemainingTargets();
+        if (remaining > 0) {
+          const alphaLeft = targets.filter(t => !t.userData.shattered && t.userData.sector === 'ALPHA').length;
+          const betaLeft = targets.filter(t => !t.userData.shattered && t.userData.sector === 'BETA').length;
+          if (currentSector === 'ALPHA' && alphaLeft === 0 && betaLeft > 0) {
+            showToast('SECTOR ALPHA 制圧！空間ポータルへ突入せよ！', 2.6);
+          } else if (currentSector === 'BETA' && betaLeft === 0 && alphaLeft > 0) {
+            showToast('SECTOR BETA 制圧！ポータルで ALPHA へ戻れ！', 2.6);
+          } else {
+            showToast(`VORONOI SHATTER! 残り ${remaining} 個`, 1.1);
+          }
+        } else {
+          completeStage();
+        }
       }
     }
-    ctx.stroke();
-  }
-  for (let z = gz0 - 45; z <= gz0 + 45; z += step) {
-    ctx.beginPath();
-    let started = false;
-    for (let x = gx0 - 45; x <= gx0 + 45; x += step) {
-      const p = project(x, getTerrainY(x, z), z, cam);
-      if (p) {
-        if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
-        else ctx.lineTo(p.sx, p.sy);
+
+    function countRemainingTargets() {
+      let c = 0;
+      for (let i = 0; i < targets.length; i++) {
+        if (!targets[i].userData.shattered) c++;
+      }
+      return c;
+    }
+
+    function updateShards(dt) {
+      for (let i = activeShards.length - 1; i >= 0; i--) {
+        const s = activeShards[i];
+        s.life -= dt;
+        if (s.life < 0.6) {
+          const k = Math.max(0.01, s.life / 0.6);
+          s.entity.scale.setScalar(k);
+        }
+        if (s.life <= 0) {
+          scene.remove(s.entity);
+          if (s.entity.geometry) s.entity.geometry.dispose();
+          s.entity.dispose();
+          activeShards.splice(i, 1);
+        }
       }
     }
-    ctx.stroke();
-  }
 
-  // 空間ポータル描画
-  [portalA, portalB].forEach(pt => {
-    const py = getTerrainY(pt.x, pt.z) + 2.2;
-    const p = project(pt.x, py, pt.z, cam);
-    if (p) {
-      ctx.strokeStyle = pt.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(p.sx, p.sy, p.scale * 2.2, 0, Math.PI * 2);
-      ctx.stroke();
+    function updateHUD() {
+      const rem = countRemainingTargets();
+      ui.hudStage.textContent = `STAGE ${currentStageIdx + 1} / ${STAGES.length}`;
+      ui.hudTargets.innerHTML = `${rem} <span>/ ${targets.length}</span>`;
+      ui.hudTimeLeft.textContent = formatTime(stageTimeLeft);
+      ui.hudElapsed.textContent = formatTime(stageElapsed);
+
+      if (stageTimeLeft <= 15 && gameState === 'playing') {
+        ui.hudTimeLeft.classList.add('warning');
+      } else {
+        ui.hudTimeLeft.classList.remove('warning');
+      }
+
+      if (currentSector === 'BETA') {
+        ui.hudSector.textContent = 'SECTOR BETA';
+        ui.hudSector.classList.add('beta');
+      } else {
+        ui.hudSector.textContent = 'SECTOR ALPHA';
+        ui.hudSector.classList.remove('beta');
+      }
+
+      const spd = vehicle ? Math.round(Math.abs(vehicle.speedKmh)) : 0;
+      ui.hudSpeed.textContent = spd;
+      const ratio = Math.min(1, spd / 150);
+      ui.speedArc.setAttribute('stroke-dasharray', `${(ratio * 188.5).toFixed(1)} 251.3`);
+      ui.speedArc.style.stroke = ratio > 0.72 ? '#ff8800' : '#00e5ff';
+      ui.hudBoost.style.width = `${Math.round(boostFuel * 100)}%`;
+
+      drawRadar();
     }
-  });
 
-  // ボロノイ剛体破片描画
-  for (const s of shards) {
-    const p = project(s.x, s.y, s.z, cam);
-    if (p) {
-      const r = p.scale * s.size;
-      ctx.fillStyle = s.color;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(p.sx, p.sy - r);
-      ctx.lineTo(p.sx + r * 0.9, p.sy + r * 0.6);
-      ctx.lineTo(p.sx - r * 0.9, p.sy + r * 0.6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+    function drawRadar() {
+      const w = radarCanvas.width;
+      const h = radarCanvas.height;
+      radarCtx.clearRect(0, 0, w, h);
+
+      // Background grid
+      radarCtx.strokeStyle = 'rgba(90, 200, 255, 0.16)';
+      radarCtx.lineWidth = 1;
+      radarCtx.beginPath();
+      radarCtx.moveTo(0, h * 0.5);
+      radarCtx.lineTo(w, h * 0.5);
+      radarCtx.moveTo(w * 0.5, 0);
+      radarCtx.lineTo(w * 0.5, h);
+      radarCtx.stroke();
+
+      // Dividing ridge line
+      radarCtx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      radarCtx.fillRect(0, h * 0.5 - 3, w, 6);
+
+      const toRadar = (wx, wz) => ({
+        x: ((wx + 120) / 240) * w,
+        y: ((wz + 120) / 240) * h
+      });
+
+      // Portals
+      if (portalAlpha) {
+        const pA = toRadar(portalAlpha.position.x, portalAlpha.position.z);
+        radarCtx.fillStyle = '#00e5ff';
+        radarCtx.beginPath();
+        radarCtx.arc(pA.x, pA.y, 4.5, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+      if (portalBeta) {
+        const pB = toRadar(portalBeta.position.x, portalBeta.position.z);
+        radarCtx.fillStyle = '#ff8800';
+        radarCtx.beginPath();
+        radarCtx.arc(pB.x, pB.y, 4.5, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+
+      // Targets
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        if (t.userData.shattered) continue;
+        const pt = toRadar(t.position.x, t.position.z);
+        radarCtx.fillStyle = t.userData.sector === 'BETA' ? '#ffaa44' : '#56ff9f';
+        radarCtx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
+      }
+
+      // Player
+      if (chassis) {
+        const pl = toRadar(chassis.position.x, chassis.position.z);
+        radarCtx.fillStyle = '#ffffff';
+        radarCtx.beginPath();
+        radarCtx.arc(pl.x, pl.y, 4, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
     }
-  }
 
-  // 4WD車両本体と4輪の描画
-  const cp = project(car.x, car.y, car.z, cam);
-  if (cp) {
-    const w = cp.scale * 1.1;
-    const h = cp.scale * 0.7;
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(cp.sx - w / 2, cp.sy - h / 2, w, h);
-    // 4WDタイヤ
-    ctx.fillStyle = '#0f172a';
-    const tw = w * 0.25, th = h * 0.4;
-    ctx.fillRect(cp.sx - w * 0.6, cp.sy - h * 0.4, tw, th);
-    ctx.fillRect(cp.sx + w * 0.35, cp.sy - h * 0.4, tw, th);
-    ctx.fillRect(cp.sx - w * 0.6, cp.sy + h * 0.1, tw, th);
-    ctx.fillRect(cp.sx + w * 0.35, cp.sy + h * 0.1, tw, th);
-  }
-}
+    // =========================================================================
+    // 8. GAME FLOW (START, STAGE CLEAR, GAME OVER)
+    // =========================================================================
+    function openModal(mode) {
+      ui.overlay.classList.remove('hidden');
+      if (mode === 'menu') {
+        ui.modalTitle.textContent = 'HYPER SHATTER 4WD';
+        ui.modalDesc.textContent = '起伏に富んだ3Dフィールドを4WDバギーで駆け抜け、ボロノイ構造体（クリスタル＆ウォール）を体当たりで粉砕せよ！';
+        ui.modalFeatures.style.display = 'block';
+        ui.resultStats.style.display = 'none';
+        ui.btnStart.textContent = 'START DRIVE';
+      } else if (mode === 'clear') {
+        const hasNext = currentStageIdx + 1 < STAGES.length;
+        ui.modalTitle.textContent = hasNext ? 'STAGE CLEAR!' : 'ALL STAGES COMPLETE!';
+        ui.modalDesc.textContent = hasNext
+          ? `${STAGES[currentStageIdx].name} を制覇！次のステージへ進みます。`
+          : `全ステージのボロノイ構造体を完全粉砕！トータルタイム ${formatTime(totalElapsed)}`;
+        ui.modalFeatures.style.display = 'none';
+        ui.resultStats.style.display = 'grid';
+        ui.statTime.textContent = formatTime(stageElapsed);
+        ui.statShatter.textContent = totalShattered;
+        ui.btnStart.textContent = hasNext ? 'NEXT STAGE' : 'PLAY AGAIN';
+      } else if (mode === 'gameover') {
+        ui.modalTitle.textContent = 'TIME UP!';
+        ui.modalDesc.textContent = '制限時間内にすべてのターゲットを破壊できませんでした。もう一度挑戦しよう！';
+        ui.modalFeatures.style.display = 'none';
+        ui.resultStats.style.display = 'grid';
+        ui.statTime.textContent = formatTime(stageElapsed);
+        ui.statShatter.textContent = totalShattered;
+        ui.btnStart.textContent = 'RETRY STAGE';
+      }
+    }
 
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
-}
-loop();
-</script>
+    function completeStage() {
+      gameState = 'clear';
+      totalElapsed += stageElapsed;
+      game.audio.playTone(523.25, 0.16, 'triangle', 0.25);
+      setTimeout(() => game.audio.playTone(659.25, 0.16, 'triangle', 0.25), 110);
+      setTimeout(() => game.audio.playTone(783.99, 0.35, 'triangle', 0.3), 220);
+      openModal('clear');
+    }
+
+    ui.btnStart.addEventListener('click', () => {
+      ensureEngineAudio();
+      if (gameState === 'clear') {
+        if (currentStageIdx + 1 < STAGES.length) {
+          currentStageIdx++;
+        } else {
+          currentStageIdx = 0;
+          totalElapsed = 0;
+          totalShattered = 0;
+        }
+        buildStage(currentStageIdx);
+      } else if (gameState === 'gameover') {
+        buildStage(currentStageIdx);
+      }
+      ui.overlay.classList.add('hidden');
+      gameState = 'playing';
+      showToast(STAGES[currentStageIdx].name, 2.0);
+    });
+
+    // =========================================================================
+    // 9. MAIN FIXED & RENDER UPDATE LOOP
+    // =========================================================================
+    game.on('fixedUpdate', (dt) => {
+      if (!scene || !vehicle || !chassis) return;
+
+      if (gameState === 'playing') {
+        const input = game.input;
+
+        // Driving controls (WASD / Arrow keys)
+        let throttle = 0;
+        if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp')) throttle += 1;
+        if (input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown')) throttle -= 0.75;
+
+        let steer = 0;
+        if (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft')) steer += 1;
+        if (input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight')) steer -= 1;
+
+        const brake = input.isKeyDown('Space') ? 1 : 0;
+
+        // Boost (Shift)
+        const wantBoost = (input.isKeyDown('ShiftLeft') || input.isKeyDown('ShiftRight')) && throttle > 0;
+        let boosting = false;
+        if (wantBoost && boostFuel > 0.02) {
+          boosting = true;
+          throttle *= 1.65;
+          boostFuel = Math.max(0, boostFuel - dt * 0.38);
+        } else {
+          boostFuel = Math.min(1, boostFuel + dt * 0.16);
+        }
+
+        vehicle.setControls(throttle, steer, brake);
+
+        // Reset vehicle (R key)
+        if (input.isKeyPressed('KeyR')) {
+          resetVehicle(currentSector);
+          showToast('VEHICLE RESET', 1.0);
+        }
+
+        // Gentle upright stabilization if tilted sharply
+        const e = chassis.worldMatrix.elements;
+        if (e[5] < 0.25) {
+          chassis.angularVelocity.x *= 0.8;
+          chassis.angularVelocity.z *= 0.8;
+          chassis.rotation.x *= 0.9;
+          chassis.rotation.z *= 0.9;
+          chassis.syncQuaternionFromEuler();
+        }
+
+        // Detect Sector transition via Portal
+        const nowZ = chassis.position.z;
+        if ((prevPosZ < 0 && nowZ >= 0) || (prevPosZ >= 0 && nowZ < 0)) {
+          currentSector = nowZ >= 0 ? 'BETA' : 'ALPHA';
+          showToast(`SPACE WARP -> SECTOR ${currentSector}`, 1.6);
+          particles.emitBurst(30, chassis.position, 12, 0.6, 16, currentSector === 'BETA' ? 0xff8800 : 0x00e5ff);
+          game.audio.playTone(260, 0.3, 'sine', 0.28, null, 780);
+        }
+        prevPosZ = nowZ;
+
+        // Wheel dust / boost trails
+        const speedAbs = Math.abs(vehicle.speedKmh) / 3.6;
+        if (speedAbs > 5.0) {
+          _vA.set(e[0], e[1], e[2]).normalize();
+          _vB.set(e[8], e[9], e[10]).normalize();
+          _trailPos.copy(chassis.position).addScaledVector(_vA, -0.85).addScaledVector(_vB, -1.7);
+          _trailPos.y -= 0.25;
+          trailLeft.addPoint(_trailPos);
+
+          _trailPos.copy(chassis.position).addScaledVector(_vA, 0.85).addScaledVector(_vB, -1.7);
+          _trailPos.y -= 0.25;
+          trailRight.addPoint(_trailPos);
+        }
+        updateEngineAudio(speedAbs, boosting);
+
+        // Timers
+        stageElapsed += dt;
+        stageTimeLeft -= dt;
+        if (stageTimeLeft <= 0) {
+          stageTimeLeft = 0;
+          gameState = 'gameover';
+          updateEngineAudio(0, false);
+          openModal('gameover');
+        }
+      } else {
+        vehicle.setControls(0, 0, 0.8);
+        updateEngineAudio(0, false);
+      }
+
+      processPendingFractures();
+      updateShards(dt);
+
+      // Update directional light shadow target to follow vehicle
+      if (dirLight) {
+        dirLight.shadowTarget.copy(chassis.position);
+      }
+
+      // Smooth Chase Camera
+      const ce = chassis.worldMatrix.elements;
+      _vA.set(ce[8], ce[9], ce[10]).normalize(); // vehicle forward (+Z)
+      _camDesiredPos.copy(chassis.position).addScaledVector(_vA, -10.5);
+      _camDesiredPos.y = Math.max(
+        terrain.getHeightAt(_camDesiredPos.x, _camDesiredPos.z) + 2.2,
+        chassis.position.y + 4.4
+      );
+      _camDesiredTarget.copy(chassis.position).addScaledVector(_vA, 5.0);
+      _camDesiredTarget.y += 1.2;
+
+      const camLerp = 1 - Math.exp(-dt * 8.5);
+      scene.camera.position.lerp(_camDesiredPos, camLerp);
+      scene.camera.target.lerp(_camDesiredTarget, camLerp);
+      scene.camera.updateMatrices();
+    });
+
+    game.on('update', (dt) => {
+      if (toastTimer > 0) {
+        toastTimer -= dt;
+        if (toastTimer <= 0) ui.toast.classList.remove('show');
+      }
+      if (scene) updateHUD();
+    });
+
+    // Initialize Stage 1 & Start Loop
+    buildStage(0);
+    openModal('menu');
+    game.start();
+  </script>
 </body>
 </html>
