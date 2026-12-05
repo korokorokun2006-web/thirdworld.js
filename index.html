@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>thirdworld.js - 4WD 3D Terrain, Voronoi Fracture & Portals</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #090d16; color: #e2e8f0; font-family: monospace; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud {
+    position: fixed; top: 16px; left: 16px;
+    background: rgba(9, 13, 22, 0.8); padding: 12px 16px; border: 1px solid #1e293b; border-radius: 6px;
+  }
+  h1 { font-size: 16px; color: #38bdf8; margin-bottom: 6px; }
+  p { font-size: 12px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>thirdworld.js // 4WD Terrain & Voronoi Fracture</h1>
+  <p>[W/S または ↑/↓] アクセル / バック</p>
+  <p>[A/D または ←/→] ステアリング</p>
+  <p>[R キー] ボロノイ剛体ブロック再生成</p>
+  <p id="status">状態: 走行中 | ポータル距離: --</p>
+</div>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+
+// キー入力
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key.toLowerCase() === 'r') spawnVoronoiMonolith();
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+// 3D地形の高さ関数
+function getTerrainY(x, z) {
+  return Math.sin(x * 0.08) * 2.2 + Math.cos(z * 0.08) * 2.2 + Math.sin((x + z) * 0.04) * 1.5;
+}
+
+// 4WD車両ステート
+const car = { x: 0, y: 0, z: 0, yaw: 0, speed: 0 };
+
+// 空間ポータル座標
+const portalA = { x: 25, z: 25, color: '#a855f7' };
+const portalB = { x: -30, z: -20, color: '#10b981' };
+let portalCooldown = 0;
+
+// ボロノイ剛体破片リスト
+let shards = [];
+function spawnVoronoiMonolith() {
+  shards = [];
+  const cx = car.x + Math.sin(car.yaw) * 18;
+  const cz = car.z + Math.cos(car.yaw) * 18;
+  const baseY = getTerrainY(cx, cz);
+
+  // 簡易ボロノイセル分割（16個の剛体破片を生成）
+  for (let i = 0; i < 16; i++) {
+    const ox = (Math.random() - 0.5) * 3.5;
+    const oy = Math.random() * 4.0 + 0.5;
+    const oz = (Math.random() - 0.5) * 3.5;
+    shards.push({
+      x: cx + ox, y: baseY + oy, z: cz + oz,
+      vx: 0, vy: 0, vz: 0,
+      size: 0.7 + Math.random() * 0.6,
+      fractured: false,
+      color: i % 2 === 0 ? '#f97316' : '#fb923c'
+    });
+  }
+}
+spawnVoronoiMonolith();
+
+// 3D -> 2D 透視投影
+function project(x, y, z, cam) {
+  const dx = x - cam.x;
+  const dy = y - cam.y;
+  const dz = z - cam.z;
+
+  const cosY = Math.cos(-cam.yaw);
+  const sinY = Math.sin(-cam.yaw);
+  const rx = dx * cosY - dz * sinY;
+  const rz = dx * sinY + dz * cosY;
+
+  const pitch = 0.25;
+  const cosP = Math.cos(pitch);
+  const sinP = Math.sin(pitch);
+  const ry = dy * cosP - rz * sinP;
+  const fz = dy * sinP + rz * cosP;
+
+  if (fz <= 0.5) return null;
+  const fov = 500;
+  return {
+    sx: canvas.width / 2 + (rx / fz) * fov,
+    sy: canvas.height / 2 - (ry / fz) * fov,
+    scale: fov / fz
+  };
+}
+
+function update() {
+  // 4WD走行物理
+  if (keys['w'] || keys['arrowup']) car.speed += 0.025;
+  if (keys['s'] || keys['arrowdown']) car.speed -= 0.02;
+  car.speed *= 0.95;
+
+  const turn = (keys['a'] || keys['arrowleft'] ? -1 : 0) + (keys['d'] || keys['arrowright'] ? 1 : 0);
+  car.yaw += turn * 0.04 * (car.speed >= 0 ? 1 : -1);
+
+  car.x += Math.sin(car.yaw) * car.speed;
+  car.z += Math.cos(car.yaw) * car.speed;
+  car.y = getTerrainY(car.x, car.z) + 0.6;
+
+  // 空間ポータル判定
+  if (portalCooldown > 0) portalCooldown--;
+  const distA = Math.hypot(car.x - portalA.x, car.z - portalA.z);
+  const distB = Math.hypot(car.x - portalB.x, car.z - portalB.z);
+  if (portalCooldown === 0) {
+    if (distA < 3.0) {
+      car.x = portalB.x; car.z = portalB.z; portalCooldown = 60;
+    } else if (distB < 3.0) {
+      car.x = portalA.x; car.z = portalA.z; portalCooldown = 60;
+    }
+  }
+  statusEl.textContent = `状態: ${portalCooldown > 0 ? 'ポータル転移完了!' : '4WD走行中'} | ポータルA距離: ${distA.toFixed(1)}m`;
+
+  // ボロノイ剛体破砕の物理演算
+  for (const s of shards) {
+    const d = Math.hypot(car.x - s.x, car.z - s.z);
+    if (!s.fractured && d < 2.8) {
+      s.fractured = true;
+      const angle = Math.atan2(s.x - car.x, s.z - car.z) + (Math.random() - 0.5) * 0.8;
+      const impulse = Math.max(0.4, Math.abs(car.speed) * 1.8);
+      s.vx = Math.sin(angle) * impulse;
+      s.vy = 0.3 + Math.random() * 0.4;
+      s.vz = Math.cos(angle) * impulse;
+    }
+    if (s.fractured) {
+      s.x += s.vx; s.y += s.vy; s.z += s.vz;
+      s.vy -= 0.025; // 重力
+      const floorY = getTerrainY(s.x, s.z) + s.size * 0.5;
+      if (s.y < floorY) {
+        s.y = floorY;
+        s.vy *= -0.4;
+        s.vx *= 0.85;
+        s.vz *= 0.85;
+      }
+    }
+  }
+}
+
+function draw() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 追従カメラ
+  const cam = {
+    x: car.x - Math.sin(car.yaw) * 10,
+    y: car.y + 4.5,
+    z: car.z - Math.cos(car.yaw) * 10,
+    yaw: car.yaw
+  };
+
+  // 3D地形グリッド描画
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  const step = 3;
+  const gx0 = Math.floor(car.x / step) * step;
+  const gz0 = Math.floor(car.z / step) * step;
+  for (let x = gx0 - 45; x <= gx0 + 45; x += step) {
+    ctx.beginPath();
+    let started = false;
+    for (let z = gz0 - 45; z <= gz0 + 45; z += step) {
+      const p = project(x, getTerrainY(x, z), z, cam);
+      if (p) {
+        if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+        else ctx.lineTo(p.sx, p.sy);
+      }
+    }
+    ctx.stroke();
+  }
+  for (let z = gz0 - 45; z <= gz0 + 45; z += step) {
+    ctx.beginPath();
+    let started = false;
+    for (let x = gx0 - 45; x <= gx0 + 45; x += step) {
+      const p = project(x, getTerrainY(x, z), z, cam);
+      if (p) {
+        if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+        else ctx.lineTo(p.sx, p.sy);
+      }
+    }
+    ctx.stroke();
+  }
+
+  // 空間ポータル描画
+  [portalA, portalB].forEach(pt => {
+    const py = getTerrainY(pt.x, pt.z) + 2.2;
+    const p = project(pt.x, py, pt.z, cam);
+    if (p) {
+      ctx.strokeStyle = pt.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, p.scale * 2.2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  });
+
+  // ボロノイ剛体破片描画
+  for (const s of shards) {
+    const p = project(s.x, s.y, s.z, cam);
+    if (p) {
+      const r = p.scale * s.size;
+      ctx.fillStyle = s.color;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(p.sx, p.sy - r);
+      ctx.lineTo(p.sx + r * 0.9, p.sy + r * 0.6);
+      ctx.lineTo(p.sx - r * 0.9, p.sy + r * 0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // 4WD車両本体と4輪の描画
+  const cp = project(car.x, car.y, car.z, cam);
+  if (cp) {
+    const w = cp.scale * 1.1;
+    const h = cp.scale * 0.7;
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(cp.sx - w / 2, cp.sy - h / 2, w, h);
+    // 4WDタイヤ
+    ctx.fillStyle = '#0f172a';
+    const tw = w * 0.25, th = h * 0.4;
+    ctx.fillRect(cp.sx - w * 0.6, cp.sy - h * 0.4, tw, th);
+    ctx.fillRect(cp.sx + w * 0.35, cp.sy - h * 0.4, tw, th);
+    ctx.fillRect(cp.sx - w * 0.6, cp.sy + h * 0.1, tw, th);
+    ctx.fillRect(cp.sx + w * 0.35, cp.sy + h * 0.1, tw, th);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
