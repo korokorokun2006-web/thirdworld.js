@@ -27,4 +27,5 @@
   ],
   "author": "Thirdworld.js Contributors",
   "license": "MIT"
+  "repository": { "type": "git", "url": "https://github.com/korokorokun2006-web/thirdworld.js" }
 }
