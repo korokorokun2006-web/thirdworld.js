@@ -1,0 +1,30 @@
+{
+  "name": "thirdworld.js",
+  "version": "1.0.0",
+  "description": "Pure, zero-dependency, single-file native WebGL & Web Audio 3D game engine with PBR-lite rendering, physics, and Zero-GC architecture.",
+  "type": "module",
+  "main": "./thirdworld.js",
+  "module": "./thirdworld.js",
+  "exports": {
+    ".": "./thirdworld.js"
+  },
+  "files": [
+    "thirdworld.js",
+    "README.md",
+    "README.ja.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "3d",
+    "game-engine",
+    "webgl",
+    "javascript",
+    "zero-dependency",
+    "zero-gc",
+    "pbr",
+    "physics-engine",
+    "web-audio"
+  ],
+  "author": "Thirdworld.js Contributors",
+  "license": "MIT"
+}
