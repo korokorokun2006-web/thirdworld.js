@@ -9,8 +9,6 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
     }
     html, body {
       width: 100%;
@@ -19,12 +17,17 @@
       background: #060911;
       font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
       color: #eef4ff;
+      user-select: none;
+      -webkit-user-select: none;
     }
     #game-canvas {
       display: block;
       width: 100vw;
       height: 100vh;
       outline: none;
+    }
+    body.modal-open #game-canvas {
+      pointer-events: none;
     }
 
     /* HUD Layer */
@@ -270,16 +273,21 @@
       justify-content: center;
       background: radial-gradient(circle at center, rgba(10, 18, 34, 0.72), rgba(4, 7, 14, 0.92));
       backdrop-filter: blur(8px);
-      transition: opacity 0.28s ease;
+      pointer-events: auto;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
     }
     .overlay.hidden {
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
     }
     .modal {
+      position: relative;
+      z-index: 2;
+      pointer-events: auto;
       max-width: 560px;
       width: 90%;
-      background: rgba(12, 20, 36, 0.92);
+      background: rgba(12, 20, 36, 0.94);
       border: 1px solid rgba(92, 214, 255, 0.45);
       border-radius: 16px;
       padding: 32px 34px;
@@ -316,6 +324,11 @@
       color: #5cd6ff;
     }
     .btn-primary {
+      position: relative;
+      z-index: 5;
+      pointer-events: auto;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
       display: inline-block;
       padding: 13px 36px;
       font-size: 16px;
@@ -367,7 +380,7 @@
     }
   </style>
 </head>
-<body>
+<body class="modal-open">
   <canvas id="game-canvas"></canvas>
 
   <div id="hud">
@@ -439,12 +452,27 @@
         <div class="stat-box"><div class="k">STAGE TIME</div><div class="v" id="stat-time">00:00.0</div></div>
         <div class="stat-box"><div class="k">SHATTERED</div><div class="v" id="stat-shatter">0</div></div>
       </div>
-      <button class="btn-primary" id="btn-start">START DRIVE</button>
+      <button type="button" class="btn-primary" id="btn-start">START DRIVE</button>
     </div>
   </div>
 
+  <!-- Fallback guard if ./thirdworld.js cannot be loaded (e.g. opened via file:// without local server) -->
+  <script>
+    window.__TW_MODULE_LOADED__ = false;
+    document.getElementById('btn-start').addEventListener('click', function () {
+      if (window.__TW_MODULE_LOADED__) return;
+      var desc = document.getElementById('modal-desc');
+      if (desc) {
+        desc.innerHTML =
+          '<span style="color:#ff6b81;font-weight:700;">./thirdworld.js の読み込みに失敗しました。</span><br>' +
+          'index.html と同じディレクトリに thirdworld.js を配置し、ローカルHTTPサーバー経由（http://localhost:...）で開いてください。';
+      }
+    });
+  </script>
+
   <script type="module">
     import { TW } from './thirdworld.js';
+    window.__TW_MODULE_LOADED__ = true;
 
     // =========================================================================
     // 1. STAGE DEFINITIONS & GAME STATE
@@ -512,19 +540,6 @@
       btnStart: document.getElementById('btn-start')
     };
 
-    const game = new TW.Game(canvas, {
-      shadows: true,
-      shadowMapSize: 1024,
-      clearColor: 0x09111e,
-      fixedDelta: 1 / 60
-    });
-    game.renderer.enablePostProcessing({
-      bloom: { enabled: true, threshold: 0.76, intensity: 0.62, iterations: 2 },
-      fxaa: { enabled: true },
-      vignette: { enabled: true, intensity: 0.28, smoothness: 0.45 },
-      colorGrading: { enabled: true, exposure: 1.05, contrast: 1.05, saturation: 1.1 }
-    });
-
     let currentStageIdx = 0;
     let gameState = 'menu'; // 'menu' | 'playing' | 'clear' | 'gameover'
     let stageTimeLeft = 90;
@@ -533,8 +548,10 @@
     let totalShattered = 0;
     let boostFuel = 1.0;
     let toastTimer = 0;
+    let initError = null;
 
     // Active Scene Objects
+    let game = null;
     let scene = null;
     let terrain = null;
     let vehicle = null;
@@ -555,41 +572,39 @@
     // Reusable scratch vectors
     const _vA = new TW.Vector3();
     const _vB = new TW.Vector3();
-    const _vC = new TW.Vector3();
     const _camDesiredPos = new TW.Vector3();
     const _camDesiredTarget = new TW.Vector3();
     const _trailPos = new TW.Vector3();
 
     // =========================================================================
-    // 2. PROCEDURAL TEXTURES & AUDIO SYNTHESIS
+    // 2. AUDIO & UI HELPERS
     // =========================================================================
-    const grassTex = TW.Texture3D.createGrid(256, 8, '#1b3a2c', '#296e52', 2);
-    const rockTex = TW.Texture3D.createGrid(256, 8, '#282c38', '#48546b', 2);
-    const snowTex = TW.Texture3D.createGrid(256, 8, '#6585a8', '#a8d5ff', 2);
-
-    // Engine hum Web Audio node (continuous, pitch modulated by speed)
     let engineOsc = null;
     let engineGain = null;
     function ensureEngineAudio() {
-      if (engineOsc) return;
-      const ctx = game.audio._ensureContext();
-      if (!ctx) return;
-      engineOsc = ctx.createOscillator();
-      engineOsc.type = 'sawtooth';
-      engineOsc.frequency.value = 55;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 260;
-      engineGain = ctx.createGain();
-      engineGain.gain.value = 0.0;
-      engineOsc.connect(filter);
-      filter.connect(engineGain);
-      engineGain.connect(game.audio.masterGain);
-      engineOsc.start();
+      if (!game || engineOsc) return;
+      try {
+        const ctx = game.audio._ensureContext();
+        if (!ctx) return;
+        engineOsc = ctx.createOscillator();
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.value = 55;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 260;
+        engineGain = ctx.createGain();
+        engineGain.gain.value = 0.0;
+        engineOsc.connect(filter);
+        filter.connect(engineGain);
+        engineGain.connect(game.audio.masterGain);
+        engineOsc.start();
+      } catch (e) {
+        // Ignore audio errors on restricted environments
+      }
     }
 
     function updateEngineAudio(speedAbs, boosting) {
-      if (!engineOsc || !engineGain || !game.audio.ctx) return;
+      if (!engineOsc || !engineGain || !game || !game.audio.ctx) return;
       const t = game.audio.ctx.currentTime;
       if (gameState !== 'playing') {
         engineGain.gain.setTargetAtTime(0.0, t, 0.05);
@@ -617,10 +632,73 @@
       return `${String(m).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenth}`;
     }
 
+    // Bind Start Button immediately BEFORE WebGL/Scene init so it is always responsive
+    function handleStartAction() {
+      if (initError) {
+        ui.modalDesc.textContent = `初期化エラー: ${initError.message || initError}`;
+        return;
+      }
+      if (!game) return;
+      ensureEngineAudio();
+      if (gameState === 'clear') {
+        if (currentStageIdx + 1 < STAGES.length) {
+          currentStageIdx++;
+        } else {
+          currentStageIdx = 0;
+          totalElapsed = 0;
+          totalShattered = 0;
+        }
+        buildStage(currentStageIdx);
+      } else if (gameState === 'gameover') {
+        buildStage(currentStageIdx);
+      }
+      ui.overlay.classList.add('hidden');
+      document.body.classList.remove('modal-open');
+      gameState = 'playing';
+      showToast(STAGES[currentStageIdx].name, 2.0);
+    }
+
+    ui.btnStart.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      handleStartAction();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (gameState !== 'playing' && (e.code === 'Enter' || e.code === 'Space')) {
+        if (!ui.overlay.classList.contains('hidden')) {
+          e.preventDefault();
+          handleStartAction();
+        }
+      }
+    });
+
     // =========================================================================
-    // 3. BUILD STAGE & TERRAIN (TWO SECTORS CONNECTED BY PORTALS)
+    // 3. ENGINE INITIALIZATION
+    // =========================================================================
+    try {
+      game = new TW.Game(canvas, {
+        shadows: true,
+        shadowMapSize: 1024,
+        clearColor: 0x09111e,
+        fixedDelta: 1 / 60
+      });
+      game.renderer.enablePostProcessing({
+        bloom: { enabled: true, threshold: 0.76, intensity: 0.62, iterations: 2 },
+        fxaa: { enabled: true },
+        vignette: { enabled: true, intensity: 0.28, smoothness: 0.45 },
+        colorGrading: { enabled: true, exposure: 1.05, contrast: 1.05, saturation: 1.1 }
+      });
+    } catch (err) {
+      initError = err;
+      ui.modalDesc.textContent = `WebGL初期化に失敗しました: ${err.message || err}`;
+    }
+
+    // =========================================================================
+    // 4. BUILD STAGE & TERRAIN (TWO SECTORS CONNECTED BY PORTALS)
     // =========================================================================
     function buildStage(stageIdx) {
+      if (!game) return;
       if (scene) {
         scene.dispose();
         scene = null;
@@ -667,7 +745,12 @@
       dirLight.shadowFar = 160;
       scene.add(dirLight);
 
-      // Terrain with central dividing ridge (z = 0) separating Sector Alpha (z < -12) and Sector Beta (z > 12)
+      // Create fresh procedural textures per stage (safe with scene.dispose)
+      const grassTex = TW.Texture3D.createGrid(256, 8, '#1b3a2c', '#296e52', 2);
+      const rockTex = TW.Texture3D.createGrid(256, 8, '#282c38', '#48546b', 2);
+      const snowTex = TW.Texture3D.createGrid(256, 8, '#6585a8', '#a8d5ff', 2);
+
+      // Terrain with central dividing ridge (z = 0) separating Sector Alpha and Sector Beta
       terrain = new TW.Terrain3D({
         width: 240,
         depth: 240,
@@ -682,19 +765,16 @@
         rockColor: 0x4b5366,
         snowColor: 0x9ecbff,
         heightFn: (wx, wz) => {
-          // Smooth procedural hills + flat-ish spawn & portal pads + central ridge
           const n1 = Math.sin(wx * cfg.noiseScale + cfg.seed * 0.1) * Math.cos(wz * cfg.noiseScale * 1.1) * cfg.maxHeight * 0.55;
           const n2 = Math.sin((wx + wz) * cfg.noiseScale * 2.1 + cfg.seed) * cfg.maxHeight * 0.25;
           let h = n1 + n2;
 
-          // Dividing mountain barrier around z = 0 so portal is the true gateway between sectors
           const barrierDist = Math.abs(wz);
           if (barrierDist < 12) {
             const ridge = Math.cos((barrierDist / 12) * Math.PI * 0.5);
             h += ridge * ridge * 19.0;
           }
 
-          // Flatten slightly near Alpha spawn (0, -78) and Portal pads (0, -24) & (0, 24)
           const padAlpha = Math.hypot(wx - 0, wz - (-24));
           if (padAlpha < 12) h *= Math.max(0.2, padAlpha / 12);
           const padBeta = Math.hypot(wx - 0, wz - 24);
@@ -718,16 +798,9 @@
       scene.add(trailLeft);
       scene.add(trailRight);
 
-      // Build 4WD Vehicle
       buildVehicle();
-
-      // Build Portals connecting Sector Alpha (z = -24) <-> Sector Beta (z = +24)
       buildPortals();
-
-      // Build Voronoi Destructible Targets in both Sectors
       buildTargets(cfg);
-
-      // Boundary walls around the 240x240 arena
       buildArenaBounds();
 
       game.setScene(scene);
@@ -736,7 +809,7 @@
     }
 
     // =========================================================================
-    // 4. 4WD VEHICLE CONSTRUCTION & SUSPENSION SETUP
+    // 5. 4WD VEHICLE CONSTRUCTION & SUSPENSION SETUP
     // =========================================================================
     function buildVehicle() {
       const chassisMat = new TW.Material3D({
@@ -772,7 +845,6 @@
       });
       scene.add(chassis);
 
-      // Visual attachments (children of chassis, no collider)
       const cabin = new TW.Entity3D(TW.createBox(1.45, 0.55, 1.75), cabinMat, { isStatic: true });
       cabin.position.set(0, 0.55, -0.2);
       chassis.add(cabin);
@@ -788,7 +860,6 @@
       chassis.add(spoiler);
       scene.add(spoiler);
 
-      // 4 Wheel Meshes
       const wheelGeom = TW.createCylinder(0.45, 0.45, 0.38, 16, 1);
       wheelGeom.applyMatrix4(new TW.Matrix4().makeRotationZ(Math.PI * 0.5));
       const wheelMeshes = [];
@@ -813,7 +884,6 @@
 
       scene.vehicles = [vehicle];
 
-      // Collision callback for Voronoi shattering
       chassis.onCollision = (other, manifold) => {
         if (gameState !== 'playing') return;
         if (other && other.userData && other.userData.isTarget && !other.userData.shattered) {
@@ -843,7 +913,6 @@
       trailRight.clear();
       prevPosZ = sz;
 
-      // Snap camera behind vehicle
       const fwdZ = sector === 'ALPHA' ? 1 : -1;
       scene.camera.position.set(sx, sy + 4.5, sz - fwdZ * 10.5);
       scene.camera.target.set(sx, sy + 1.0, sz + fwdZ * 4.0);
@@ -851,7 +920,7 @@
     }
 
     // =========================================================================
-    // 5. SEAMLESS SPATIAL PORTALS (SECTOR ALPHA <-> SECTOR BETA)
+    // 6. SEAMLESS SPATIAL PORTALS (SECTOR ALPHA <-> SECTOR BETA)
     // =========================================================================
     function buildPortals() {
       portalSystem = new TW.PortalSystem3D();
@@ -869,8 +938,6 @@
         resolution: 512
       });
       portalAlpha.position.set(0, pyA, -24);
-      // Faces -Z toward player spawning at -78 (so player enters from +Z? Wait: Portal3D triggers when localZ crosses >0 to <=0!)
-      // Let's rotate portalAlpha by PI around Y so its local +Z faces -Z (toward -78).
       portalAlpha.rotation.set(0, Math.PI, 0);
       portalAlpha.syncQuaternionFromEuler();
       portalAlpha.updateWorldMatrix(false);
@@ -883,7 +950,6 @@
         resolution: 512
       });
       portalBeta.position.set(0, pyB, 24);
-      // portalBeta faces +Z (toward +78) with rotation.y = 0, so entering from +Z (>0 -> <=0) exits out of portalAlpha toward -Z!
       portalBeta.rotation.set(0, 0, 0);
       portalBeta.syncQuaternionFromEuler();
       portalBeta.updateWorldMatrix(false);
@@ -892,7 +958,6 @@
       scene.add(portalAlpha);
       scene.add(portalBeta);
 
-      // Decorative Gate Frames around portals
       buildPortalFrame(0, pyA, -24, 0x00e5ff);
       buildPortalFrame(0, pyB, 24, 0xff8800);
 
@@ -925,7 +990,7 @@
     }
 
     // =========================================================================
-    // 6. VORONOI DESTRUCTIBLE TARGETS (CRYSTALS & WALLS)
+    // 7. VORONOI DESTRUCTIBLE TARGETS (CRYSTALS & WALLS)
     // =========================================================================
     function buildTargets(cfg) {
       const crystalMat = new TW.Material3D({
@@ -1010,7 +1075,7 @@
     }
 
     // =========================================================================
-    // 7. VORONOI SHATTER PROCESSING & HUD / RADAR UPDATES
+    // 8. VORONOI SHATTER PROCESSING & HUD / RADAR UPDATES
     // =========================================================================
     function processPendingFractures() {
       if (pendingFractures.length === 0) return;
@@ -1019,7 +1084,6 @@
         const job = pendingFractures.shift();
         const target = job.entity;
 
-        // Voronoi 3D Rigid Body Fracture
         const shards = TW.Fracture3D.shatter(scene, target, job.impactPos, {
           cellCount: 11,
           explosionForce: 15.0,
@@ -1029,12 +1093,10 @@
         });
 
         for (let i = 0; i < shards.length; i++) {
-          // Inherit slight impact velocity from player vehicle
           shards[i].velocity.addScaledVector(chassis.velocity, 0.35);
           activeShards.push({ entity: shards[i], life: 3.4 });
         }
 
-        // Particles + Camera Shake + Spatial Sound
         particles.emitBurst(36, job.impactPos, 14, 0.75, 18, target.userData.sector === 'BETA' ? 0xffaa33 : 0x44f0ff);
         scene.camera.shake3D(0.55, 0.32, 32);
         game.audio.playNoise(0.28, 2600, 0.35, job.impactPos);
@@ -1119,7 +1181,6 @@
       const h = radarCanvas.height;
       radarCtx.clearRect(0, 0, w, h);
 
-      // Background grid
       radarCtx.strokeStyle = 'rgba(90, 200, 255, 0.16)';
       radarCtx.lineWidth = 1;
       radarCtx.beginPath();
@@ -1129,7 +1190,6 @@
       radarCtx.lineTo(w * 0.5, h);
       radarCtx.stroke();
 
-      // Dividing ridge line
       radarCtx.fillStyle = 'rgba(255, 255, 255, 0.08)';
       radarCtx.fillRect(0, h * 0.5 - 3, w, 6);
 
@@ -1138,7 +1198,6 @@
         y: ((wz + 120) / 240) * h
       });
 
-      // Portals
       if (portalAlpha) {
         const pA = toRadar(portalAlpha.position.x, portalAlpha.position.z);
         radarCtx.fillStyle = '#00e5ff';
@@ -1154,7 +1213,6 @@
         radarCtx.fill();
       }
 
-      // Targets
       for (let i = 0; i < targets.length; i++) {
         const t = targets[i];
         if (t.userData.shattered) continue;
@@ -1163,7 +1221,6 @@
         radarCtx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
       }
 
-      // Player
       if (chassis) {
         const pl = toRadar(chassis.position.x, chassis.position.z);
         radarCtx.fillStyle = '#ffffff';
@@ -1174,10 +1231,11 @@
     }
 
     // =========================================================================
-    // 8. GAME FLOW (START, STAGE CLEAR, GAME OVER)
+    // 9. GAME FLOW (START, STAGE CLEAR, GAME OVER)
     // =========================================================================
     function openModal(mode) {
       ui.overlay.classList.remove('hidden');
+      document.body.classList.add('modal-open');
       if (mode === 'menu') {
         ui.modalTitle.textContent = 'HYPER SHATTER 4WD';
         ui.modalDesc.textContent = '起伏に富んだ3Dフィールドを4WDバギーで駆け抜け、ボロノイ構造体（クリスタル＆ウォール）を体当たりで粉砕せよ！';
@@ -1215,150 +1273,128 @@
       openModal('clear');
     }
 
-    ui.btnStart.addEventListener('click', () => {
-      ensureEngineAudio();
-      if (gameState === 'clear') {
-        if (currentStageIdx + 1 < STAGES.length) {
-          currentStageIdx++;
-        } else {
-          currentStageIdx = 0;
-          totalElapsed = 0;
-          totalShattered = 0;
-        }
-        buildStage(currentStageIdx);
-      } else if (gameState === 'gameover') {
-        buildStage(currentStageIdx);
-      }
-      ui.overlay.classList.add('hidden');
-      gameState = 'playing';
-      showToast(STAGES[currentStageIdx].name, 2.0);
-    });
-
     // =========================================================================
-    // 9. MAIN FIXED & RENDER UPDATE LOOP
+    // 10. MAIN FIXED & RENDER UPDATE LOOP
     // =========================================================================
-    game.on('fixedUpdate', (dt) => {
-      if (!scene || !vehicle || !chassis) return;
+    if (game) {
+      game.on('fixedUpdate', (dt) => {
+        if (!scene || !vehicle || !chassis) return;
 
-      if (gameState === 'playing') {
-        const input = game.input;
+        if (gameState === 'playing') {
+          const input = game.input;
 
-        // Driving controls (WASD / Arrow keys)
-        let throttle = 0;
-        if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp')) throttle += 1;
-        if (input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown')) throttle -= 0.75;
+          let throttle = 0;
+          if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp')) throttle += 1;
+          if (input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown')) throttle -= 0.75;
 
-        let steer = 0;
-        if (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft')) steer += 1;
-        if (input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight')) steer -= 1;
+          let steer = 0;
+          if (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft')) steer += 1;
+          if (input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight')) steer -= 1;
 
-        const brake = input.isKeyDown('Space') ? 1 : 0;
+          const brake = input.isKeyDown('Space') ? 1 : 0;
 
-        // Boost (Shift)
-        const wantBoost = (input.isKeyDown('ShiftLeft') || input.isKeyDown('ShiftRight')) && throttle > 0;
-        let boosting = false;
-        if (wantBoost && boostFuel > 0.02) {
-          boosting = true;
-          throttle *= 1.65;
-          boostFuel = Math.max(0, boostFuel - dt * 0.38);
+          const wantBoost = (input.isKeyDown('ShiftLeft') || input.isKeyDown('ShiftRight')) && throttle > 0;
+          let boosting = false;
+          if (wantBoost && boostFuel > 0.02) {
+            boosting = true;
+            throttle *= 1.65;
+            boostFuel = Math.max(0, boostFuel - dt * 0.38);
+          } else {
+            boostFuel = Math.min(1, boostFuel + dt * 0.16);
+          }
+
+          vehicle.setControls(throttle, steer, brake);
+
+          if (input.isKeyPressed('KeyR')) {
+            resetVehicle(currentSector);
+            showToast('VEHICLE RESET', 1.0);
+          }
+
+          const e = chassis.worldMatrix.elements;
+          if (e[5] < 0.25) {
+            chassis.angularVelocity.x *= 0.8;
+            chassis.angularVelocity.z *= 0.8;
+            chassis.rotation.x *= 0.9;
+            chassis.rotation.z *= 0.9;
+            chassis.syncQuaternionFromEuler();
+          }
+
+          const nowZ = chassis.position.z;
+          if ((prevPosZ < 0 && nowZ >= 0) || (prevPosZ >= 0 && nowZ < 0)) {
+            currentSector = nowZ >= 0 ? 'BETA' : 'ALPHA';
+            showToast(`SPACE WARP -> SECTOR ${currentSector}`, 1.6);
+            particles.emitBurst(30, chassis.position, 12, 0.6, 16, currentSector === 'BETA' ? 0xff8800 : 0x00e5ff);
+            game.audio.playTone(260, 0.3, 'sine', 0.28, null, 780);
+          }
+          prevPosZ = nowZ;
+
+          const speedAbs = Math.abs(vehicle.speedKmh) / 3.6;
+          if (speedAbs > 5.0) {
+            _vA.set(e[0], e[1], e[2]).normalize();
+            _vB.set(e[8], e[9], e[10]).normalize();
+            _trailPos.copy(chassis.position).addScaledVector(_vA, -0.85).addScaledVector(_vB, -1.7);
+            _trailPos.y -= 0.25;
+            trailLeft.addPoint(_trailPos);
+
+            _trailPos.copy(chassis.position).addScaledVector(_vA, 0.85).addScaledVector(_vB, -1.7);
+            _trailPos.y -= 0.25;
+            trailRight.addPoint(_trailPos);
+          }
+          updateEngineAudio(speedAbs, boosting);
+
+          stageElapsed += dt;
+          stageTimeLeft -= dt;
+          if (stageTimeLeft <= 0) {
+            stageTimeLeft = 0;
+            gameState = 'gameover';
+            updateEngineAudio(0, false);
+            openModal('gameover');
+          }
         } else {
-          boostFuel = Math.min(1, boostFuel + dt * 0.16);
-        }
-
-        vehicle.setControls(throttle, steer, brake);
-
-        // Reset vehicle (R key)
-        if (input.isKeyPressed('KeyR')) {
-          resetVehicle(currentSector);
-          showToast('VEHICLE RESET', 1.0);
-        }
-
-        // Gentle upright stabilization if tilted sharply
-        const e = chassis.worldMatrix.elements;
-        if (e[5] < 0.25) {
-          chassis.angularVelocity.x *= 0.8;
-          chassis.angularVelocity.z *= 0.8;
-          chassis.rotation.x *= 0.9;
-          chassis.rotation.z *= 0.9;
-          chassis.syncQuaternionFromEuler();
-        }
-
-        // Detect Sector transition via Portal
-        const nowZ = chassis.position.z;
-        if ((prevPosZ < 0 && nowZ >= 0) || (prevPosZ >= 0 && nowZ < 0)) {
-          currentSector = nowZ >= 0 ? 'BETA' : 'ALPHA';
-          showToast(`SPACE WARP -> SECTOR ${currentSector}`, 1.6);
-          particles.emitBurst(30, chassis.position, 12, 0.6, 16, currentSector === 'BETA' ? 0xff8800 : 0x00e5ff);
-          game.audio.playTone(260, 0.3, 'sine', 0.28, null, 780);
-        }
-        prevPosZ = nowZ;
-
-        // Wheel dust / boost trails
-        const speedAbs = Math.abs(vehicle.speedKmh) / 3.6;
-        if (speedAbs > 5.0) {
-          _vA.set(e[0], e[1], e[2]).normalize();
-          _vB.set(e[8], e[9], e[10]).normalize();
-          _trailPos.copy(chassis.position).addScaledVector(_vA, -0.85).addScaledVector(_vB, -1.7);
-          _trailPos.y -= 0.25;
-          trailLeft.addPoint(_trailPos);
-
-          _trailPos.copy(chassis.position).addScaledVector(_vA, 0.85).addScaledVector(_vB, -1.7);
-          _trailPos.y -= 0.25;
-          trailRight.addPoint(_trailPos);
-        }
-        updateEngineAudio(speedAbs, boosting);
-
-        // Timers
-        stageElapsed += dt;
-        stageTimeLeft -= dt;
-        if (stageTimeLeft <= 0) {
-          stageTimeLeft = 0;
-          gameState = 'gameover';
+          vehicle.setControls(0, 0, 0.8);
           updateEngineAudio(0, false);
-          openModal('gameover');
         }
-      } else {
-        vehicle.setControls(0, 0, 0.8);
-        updateEngineAudio(0, false);
+
+        processPendingFractures();
+        updateShards(dt);
+
+        if (dirLight) {
+          dirLight.shadowTarget.copy(chassis.position);
+        }
+
+        const ce = chassis.worldMatrix.elements;
+        _vA.set(ce[8], ce[9], ce[10]).normalize();
+        _camDesiredPos.copy(chassis.position).addScaledVector(_vA, -10.5);
+        _camDesiredPos.y = Math.max(
+          terrain.getHeightAt(_camDesiredPos.x, _camDesiredPos.z) + 2.2,
+          chassis.position.y + 4.4
+        );
+        _camDesiredTarget.copy(chassis.position).addScaledVector(_vA, 5.0);
+        _camDesiredTarget.y += 1.2;
+
+        const camLerp = 1 - Math.exp(-dt * 8.5);
+        scene.camera.position.lerp(_camDesiredPos, camLerp);
+        scene.camera.target.lerp(_camDesiredTarget, camLerp);
+        scene.camera.updateMatrices();
+      });
+
+      game.on('update', (dt) => {
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) ui.toast.classList.remove('show');
+        }
+        if (scene) updateHUD();
+      });
+
+      try {
+        buildStage(0);
+        openModal('menu');
+        game.start();
+      } catch (err) {
+        initError = err;
+        ui.modalDesc.textContent = `ステージ構築エラー: ${err.message || err}`;
       }
-
-      processPendingFractures();
-      updateShards(dt);
-
-      // Update directional light shadow target to follow vehicle
-      if (dirLight) {
-        dirLight.shadowTarget.copy(chassis.position);
-      }
-
-      // Smooth Chase Camera
-      const ce = chassis.worldMatrix.elements;
-      _vA.set(ce[8], ce[9], ce[10]).normalize(); // vehicle forward (+Z)
-      _camDesiredPos.copy(chassis.position).addScaledVector(_vA, -10.5);
-      _camDesiredPos.y = Math.max(
-        terrain.getHeightAt(_camDesiredPos.x, _camDesiredPos.z) + 2.2,
-        chassis.position.y + 4.4
-      );
-      _camDesiredTarget.copy(chassis.position).addScaledVector(_vA, 5.0);
-      _camDesiredTarget.y += 1.2;
-
-      const camLerp = 1 - Math.exp(-dt * 8.5);
-      scene.camera.position.lerp(_camDesiredPos, camLerp);
-      scene.camera.target.lerp(_camDesiredTarget, camLerp);
-      scene.camera.updateMatrices();
-    });
-
-    game.on('update', (dt) => {
-      if (toastTimer > 0) {
-        toastTimer -= dt;
-        if (toastTimer <= 0) ui.toast.classList.remove('show');
-      }
-      if (scene) updateHUD();
-    });
-
-    // Initialize Stage 1 & Start Loop
-    buildStage(0);
-    openModal('menu');
-    game.start();
+    }
   </script>
 </body>
 </html>
