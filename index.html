@@ -676,6 +676,28 @@
     // =========================================================================
     // 3. ENGINE INITIALIZATION
     // =========================================================================
+    // Thirdworld.js uses GLSL ES 1.00 shaders with OES_standard_derivatives;
+    // force WebGL 1.0 context (and strip HAS_DERIVATIVES if unsupported) so dFdx/dFdy compile cleanly.
+    const _origGetContext = canvas.getContext.bind(canvas);
+    canvas.getContext = function (type, attrs) {
+      if (type === 'webgl2') return null;
+      return _origGetContext(type, attrs);
+    };
+    const _origCompileShader = TW.Renderer3D.prototype._compileShader;
+    TW.Renderer3D.prototype._compileShader = function (type, shaderSrc) {
+      try {
+        return _origCompileShader.call(this, type, shaderSrc);
+      } catch (e) {
+        if (typeof shaderSrc === 'string' && shaderSrc.indexOf('HAS_DERIVATIVES') !== -1) {
+          const fallbackSrc = shaderSrc
+            .replace('#define HAS_DERIVATIVES 1\n', '')
+            .replace('#define HAS_DERIVATIVES 1', '');
+          return _origCompileShader.call(this, type, fallbackSrc);
+        }
+        throw e;
+      }
+    };
+
     try {
       game = new TW.Game(canvas, {
         shadows: true,
