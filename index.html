@@ -15,7 +15,7 @@
       height: 100%;
       overflow: hidden;
       background: #060911;
-      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Apple SD Gothic Neo", "Malgun Gothic", "Microsoft YaHei", sans-serif;
       color: #eef4ff;
       user-select: none;
       -webkit-user-select: none;
@@ -27,6 +27,51 @@
       outline: none;
     }
     body.modal-open #game-canvas {
+      pointer-events: none;
+    }
+
+    /* Always-on Language Switcher (Top-Right, above modal & HUD) */
+    #lang-bar {
+      position: fixed;
+      top: 14px;
+      right: 20px;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: rgba(8, 14, 26, 0.84);
+      border: 1px solid rgba(90, 200, 255, 0.42);
+      border-radius: 999px;
+      padding: 3px 5px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: #8fa9cc;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+    .lang-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .lang-btn.active {
+      background: linear-gradient(135deg, #56e4ff, #1ca6ff);
+      color: #05101d;
+    }
+    .lang-sep {
+      color: rgba(255, 255, 255, 0.18);
+      font-size: 10px;
       pointer-events: none;
     }
 
@@ -46,6 +91,12 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 14px;
+    }
+    .hud-top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      margin-top: 34px; /* space for #lang-bar */
     }
     .hud-card {
       background: rgba(8, 14, 26, 0.74);
@@ -175,7 +226,7 @@
     /* Center Toast */
     #toast-area {
       position: fixed;
-      top: 126px;
+      top: 128px;
       left: 50%;
       transform: translateX(-50%);
       pointer-events: none;
@@ -309,7 +360,7 @@
       position: relative;
       z-index: 2;
       pointer-events: auto;
-      max-width: 580px;
+      max-width: 590px;
       width: 90%;
       background: rgba(12, 20, 36, 0.94);
       border: 1px solid rgba(92, 214, 255, 0.45);
@@ -407,6 +458,17 @@
 <body class="modal-open">
   <canvas id="game-canvas"></canvas>
 
+  <!-- Compact Top-Right Language Switcher -->
+  <div id="lang-bar" role="group" aria-label="Language">
+    <button type="button" class="lang-btn" data-lang="ja">JP</button>
+    <span class="lang-sep">|</span>
+    <button type="button" class="lang-btn" data-lang="en">EN</button>
+    <span class="lang-sep">|</span>
+    <button type="button" class="lang-btn" data-lang="ko">KR</button>
+    <span class="lang-sep">|</span>
+    <button type="button" class="lang-btn" data-lang="zh">ZH</button>
+  </div>
+
   <div id="hud">
     <div class="hud-top">
       <div class="hud-card">
@@ -419,22 +481,27 @@
           <div class="target-value" id="hud-targets">0 <span>/ 0</span></div>
         </div>
         <div class="meta-strip">
-          <span class="meta-chip">重力 <strong id="hud-gravity">-18.0</strong> m/s²</span>
-          <span class="meta-chip">路面 <strong id="hud-surface">GRIP</strong></span>
+          <span class="meta-chip"><span id="lbl-gravity">重力</span> <strong id="hud-gravity">-18.0</strong> m/s²</span>
+          <span class="meta-chip"><span id="lbl-surface">路面</span> <strong id="hud-surface">GRIP</strong></span>
         </div>
       </div>
 
       <div class="hud-card timer-box">
-        <div class="stage-badge" style="justify-content:center;">TIME REMAINING</div>
+        <div class="stage-badge" style="justify-content:center;" id="lbl-time-rem">TIME REMAINING</div>
         <div class="timer-limit" id="hud-time-left">01:20.0</div>
-        <div class="timer-elapsed">経過: <span id="hud-elapsed">00:00.0</span> &nbsp;|&nbsp; 総破壊: <span id="hud-total-shatter">0</span></div>
+        <div class="timer-elapsed">
+          <span id="lbl-elapsed">経過</span>: <span id="hud-elapsed">00:00.0</span> &nbsp;|&nbsp;
+          <span id="lbl-total-shatter">総破壊</span>: <span id="hud-total-shatter">0</span>
+        </div>
       </div>
 
-      <div class="hud-card controls-card">
-        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 運転</div>
-        <div><kbd>SPACE</kbd> ブレーキ &nbsp;|&nbsp; <kbd>SHIFT</kbd> ブースト</div>
-        <div><kbd>R</kbd> 車両リセット</div>
-        <div class="bgm-badge" id="hud-bgm">♪ 140 BPM · DORIAN</div>
+      <div class="hud-top-right">
+        <div class="hud-card controls-card">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> <span id="ctrl-drive">運転</span></div>
+          <div><kbd>SPACE</kbd> <span id="ctrl-brake">ブレーキ</span> &nbsp;|&nbsp; <kbd>SHIFT</kbd> <span id="ctrl-boost">ブースト</span></div>
+          <div><kbd>R</kbd> <span id="ctrl-reset">車両リセット</span></div>
+          <div class="bgm-badge" id="hud-bgm">♪ 140 BPM · DORIAN</div>
+        </div>
       </div>
     </div>
 
@@ -469,17 +536,11 @@
   <div class="overlay" id="overlay">
     <div class="modal" id="modal-content">
       <h1 id="modal-title">HYPER SHATTER 4WD</h1>
-      <p id="modal-desc">
-        空間ポータルをくぐり抜けるたび、世界観・地形・重力・BGMが一変する無限次元ドライビング・破壊アクション！
-      </p>
-      <div class="feature-list" id="modal-features">
-        <div>・<strong>無限ディメンション転移</strong>：全ターゲット破壊で開く空間ポータルへ突入し次の次元へ</div>
-        <div>・<strong>ボロノイ剛体破砕＆重装甲</strong>：通常ターゲットに加え、高速ブースト体当たり必須の装甲体が出現</div>
-        <div>・<strong>完全プロシージャルBGM</strong>：世界の雰囲気に合わせたスケール・BPM・シンセ音色を自動作曲</div>
-      </div>
+      <p id="modal-desc"></p>
+      <div class="feature-list" id="modal-features"></div>
       <div class="result-stats" id="result-stats" style="display:none;">
-        <div class="stat-box"><div class="k">REACHED SECTOR</div><div class="v" id="stat-sector">1</div></div>
-        <div class="stat-box"><div class="k">TOTAL SHATTERED</div><div class="v" id="stat-shatter">0</div></div>
+        <div class="stat-box"><div class="k" id="lbl-stat-sector">REACHED SECTOR</div><div class="v" id="stat-sector">1</div></div>
+        <div class="stat-box"><div class="k" id="lbl-stat-shatter">TOTAL SHATTERED</div><div class="v" id="stat-shatter">0</div></div>
       </div>
       <button type="button" class="btn-primary" id="btn-start">START DRIVE</button>
     </div>
@@ -493,8 +554,8 @@
       var desc = document.getElementById('modal-desc');
       if (desc) {
         desc.innerHTML =
-          '<span style="color:#ff6b81;font-weight:700;">./thirdworld.js の読み込みに失敗しました。</span><br>' +
-          'index.html と同じディレクトリに thirdworld.js を配置し、ローカルHTTPサーバー経由（http://localhost:...）で開いてください。';
+          '<span style="color:#ff6b81;font-weight:700;">Failed to load ./thirdworld.js</span><br>' +
+          'Place thirdworld.js in the same directory as index.html and open via a local HTTP server (http://localhost:...).';
       }
     });
   </script>
@@ -504,6 +565,240 @@
     window.__TW_MODULE_LOADED__ = true;
 
     // =========================================================================
+    // 0. EXTENSIBLE I18N DICTIONARY (ja, en, ko, zh — add new keys anytime)
+    // =========================================================================
+    const I18N = {
+      ja: {
+        title: 'HYPER SHATTER 4WD',
+        menuDesc: '空間ポータルをくぐり抜けるたび、世界観・地形・重力・BGMが一変する無限次元ドライビング・破壊アクション！',
+        feature1Title: '無限ディメンション転移',
+        feature1Body: '全ターゲット破壊で開く空間ポータルへ突入し次の次元へ',
+        feature2Title: 'ボロノイ剛体破砕＆重装甲',
+        feature2Body: '通常ターゲットに加え、高速ブースト体当たり必須の装甲体が出現',
+        feature3Title: '完全プロシージャルBGM',
+        feature3Body: '世界の雰囲気に合わせたスケール・BPM・シンセ音色を自動作曲',
+        btnStart: 'START DRIVE',
+        btnRetry: 'SECTOR 1 から再挑戦',
+        gameoverTitle: 'DIMENSION TIME UP!',
+        gameoverDesc: 'SECTOR {sector}（{biome}）でタイムアップ！',
+        statSector: '到達セクター',
+        statShatter: '総破壊数',
+        sectorPrefix: 'SECTOR',
+        targetsRemaining: '残りターゲット',
+        goalPortal: '目標',
+        portalOpenText: 'ポータル開放',
+        portalOpenSub: '▶ 突入せよ',
+        gravity: '重力',
+        surface: '路面',
+        timeRemaining: '残り時間',
+        elapsed: '経過',
+        totalShatter: '総破壊',
+        ctrlDrive: '運転',
+        ctrlBrake: 'ブレーキ',
+        ctrlBoost: 'ブースト',
+        ctrlReset: '車両リセット',
+        toastReset: '車両をリセットしました',
+        toastArmored: '重装甲ターゲット！SHIFTブーストで高速体当たりせよ！',
+        toastTrap: 'トラップ接触！ -2.0秒',
+        toastHazard: '危険エリア進入！ -3.5秒 強制復帰',
+        toastShatter: 'SHATTER! +{bonus}秒（残り {rem} 個）',
+        toastPortalOpen: '全ターゲット破壊！次元の空間ポータルが開いた — 突入せよ！',
+        toastWarp: '次元転移 ▶ SECTOR {sector}: {biome}',
+        initError: '初期化エラー',
+        webglError: 'WebGL初期化に失敗しました',
+        stageError: 'ステージ構築エラー',
+        biome_cyber: 'ネオンサイバー荒野',
+        surface_cyber: 'サイバーグリップ',
+        biome_mars: '赤土の火星キャニオン',
+        surface_mars: '火星サンド',
+        biome_ice: '氷結クリスタル平原',
+        surface_ice: '氷面ドリフト',
+        biome_lava: '夕暮れの溶岩地帯',
+        surface_lava: '玄武岩',
+        biome_asteroid: '低重力アステロイド帯',
+        surface_asteroid: '低重力ダスト',
+        biome_ruins: '霧深い古代モノリス遺跡',
+        surface_ruins: '苔むした石畳'
+      },
+      en: {
+        title: 'HYPER SHATTER 4WD',
+        menuDesc: 'An infinite-dimension 4WD driving & destruction action game where world visuals, terrain, gravity, and BGM transform every time you warp through a portal!',
+        feature1Title: 'Infinite Dimension Warp',
+        feature1Body: 'Shatter all targets to open the spatial portal and warp to the next realm',
+        feature2Title: 'Voronoi Fracture & Heavy Armor',
+        feature2Body: 'Includes armored monoliths that require high-speed Shift boost rams to shatter',
+        feature3Title: 'Procedural Web Audio BGM',
+        feature3Body: 'Dynamically composes scales, BPM, and synth timbres tailored to each biome',
+        btnStart: 'START DRIVE',
+        btnRetry: 'RETRY FROM SECTOR 1',
+        gameoverTitle: 'DIMENSION TIME UP!',
+        gameoverDesc: 'Time expired in SECTOR {sector} ({biome})!',
+        statSector: 'REACHED SECTOR',
+        statShatter: 'TOTAL SHATTERED',
+        sectorPrefix: 'SECTOR',
+        targetsRemaining: 'TARGETS LEFT',
+        goalPortal: 'OBJECTIVE',
+        portalOpenText: 'PORTAL OPEN',
+        portalOpenSub: '▶ ENTER GATE',
+        gravity: 'GRAVITY',
+        surface: 'SURFACE',
+        timeRemaining: 'TIME REMAINING',
+        elapsed: 'ELAPSED',
+        totalShatter: 'SHATTERED',
+        ctrlDrive: 'Drive',
+        ctrlBrake: 'Brake',
+        ctrlBoost: 'Boost',
+        ctrlReset: 'Reset Vehicle',
+        toastReset: 'VEHICLE RESET',
+        toastArmored: 'ARMORED TARGET! Ram at high speed with SHIFT Boost!',
+        toastTrap: 'TRAP HIT! -2.0s',
+        toastHazard: 'DANGER ZONE! -3.5s Respawning',
+        toastShatter: 'SHATTER! +{bonus}s ({rem} left)',
+        toastPortalOpen: 'ALL TARGETS SHATTERED! Spatial Portal Open — Enter Now!',
+        toastWarp: 'DIMENSION WARP ▶ SECTOR {sector}: {biome}',
+        initError: 'Initialization Error',
+        webglError: 'WebGL Initialization Failed',
+        stageError: 'Stage Build Error',
+        biome_cyber: 'NEON CYBER WASTELAND',
+        surface_cyber: 'CYBER GRIP',
+        biome_mars: 'MARS CRIMSON CANYON',
+        surface_mars: 'RED SAND',
+        biome_ice: 'GLACIAL CRYSTAL PLAINS',
+        surface_ice: 'ICE DRIFT',
+        biome_lava: 'OBSIDIAN LAVA CALDERA',
+        surface_lava: 'BASALT',
+        biome_asteroid: 'LOW-G ASTEROID BELT',
+        surface_asteroid: 'LOW-G DUST',
+        biome_ruins: 'MISTY MONOLITH RUINS',
+        surface_ruins: 'MOSS STONE'
+      },
+      ko: {
+        title: 'HYPER SHATTER 4WD',
+        menuDesc: '공간 포털을 통과할 때마다 세계관, 지형, 중력, BGM이 완전히 바뀌는 무한 차원 4WD 드라이빙 & 파괴 액션!',
+        feature1Title: '무한 차원 워프',
+        feature1Body: '모든 타겟을 파괴하면 열리는 공간 포털로 돌입하여 다음 차원으로 이동',
+        feature2Title: '보로노이 강체 파쇄 & 중장갑',
+        feature2Body: '일반 타겟 외에도 고속 부스트 충돌이 필요한 중장갑 타겟 등장',
+        feature3Title: '프로시저럴 Web Audio BGM',
+        feature3Body: '각 차원의 분위기에 맞춘 스케일, BPM, 신스 음색을 실시간 자동 작곡',
+        btnStart: 'START DRIVE',
+        btnRetry: 'SECTOR 1부터 재도전',
+        gameoverTitle: 'DIMENSION TIME UP!',
+        gameoverDesc: 'SECTOR {sector} ({biome})에서 시간 초과!',
+        statSector: '도달 섹터',
+        statShatter: '총 파괴 수',
+        sectorPrefix: 'SECTOR',
+        targetsRemaining: '남은 타겟',
+        goalPortal: '목표',
+        portalOpenText: '포털 개방',
+        portalOpenSub: '▶ 진입하라',
+        gravity: '중력',
+        surface: '노면',
+        timeRemaining: '남은 시간',
+        elapsed: '경과',
+        totalShatter: '총 파괴',
+        ctrlDrive: '운전',
+        ctrlBrake: '브레이크',
+        ctrlBoost: '부스트',
+        ctrlReset: '차량 리셋',
+        toastReset: '차량이 리셋되었습니다',
+        toastArmored: '중장갑 타겟! SHIFT 부스트로 고속 충돌하세요!',
+        toastTrap: '트랩 충돌! -2.0초',
+        toastHazard: '위험 구역 진입! -3.5초 강제 복귀',
+        toastShatter: 'SHATTER! +{bonus}초 (남은 타겟 {rem}개)',
+        toastPortalOpen: '모든 타겟 파괴! 차원 포털이 열렸습니다 — 돌입하세요!',
+        toastWarp: '차원 워프 ▶ SECTOR {sector}: {biome}',
+        initError: '초기화 오류',
+        webglError: 'WebGL 초기화 실패',
+        stageError: '스테이지 생성 오류',
+        biome_cyber: '네온 사이버 황무지',
+        surface_cyber: '사이버 그립',
+        biome_mars: '화성 크림슨 캐니언',
+        surface_mars: '붉은 모래',
+        biome_ice: '빙결 크리스탈 평원',
+        surface_ice: '빙판 드리프트',
+        biome_lava: '황혼의 용암 지대',
+        surface_lava: '현무암',
+        biome_asteroid: '저중력 소행성대',
+        surface_asteroid: '저중력 더스트',
+        biome_ruins: '안개 낀 고대 모노리스 유적',
+        surface_ruins: '이끼 낀 석판'
+      },
+      zh: {
+        title: 'HYPER SHATTER 4WD',
+        menuDesc: '每次穿过空间传送门，3D世界观、地形、重力与BGM都会彻底改变的无限次元4WD驾驶破坏动作游戏！',
+        feature1Title: '无限次元传送',
+        feature1Body: '摧毁所有目标后开启空间传送门，冲入即可跃迁至下一个次元',
+        feature2Title: '沃罗诺伊刚体破碎与重装甲',
+        feature2Body: '除普通目标外，还将出现必须使用高速加速冲撞才能击碎的重装甲目标',
+        feature3Title: '全程序化 Web Audio BGM',
+        feature3Body: '根据各生态区的氛围实时自动作曲，切换音阶、BPM与合成器音色',
+        btnStart: 'START DRIVE',
+        btnRetry: '从 SECTOR 1 重新挑战',
+        gameoverTitle: 'DIMENSION TIME UP!',
+        gameoverDesc: '在 SECTOR {sector}（{biome}）时间耗尽！',
+        statSector: '到达区域',
+        statShatter: '总破坏数',
+        sectorPrefix: 'SECTOR',
+        targetsRemaining: '剩余目标',
+        goalPortal: '目标',
+        portalOpenText: '传送门已开启',
+        portalOpenSub: '▶ 立即冲入',
+        gravity: '重力',
+        surface: '路面',
+        timeRemaining: '剩余时间',
+        elapsed: '已用时间',
+        totalShatter: '总破坏',
+        ctrlDrive: '驾驶',
+        ctrlBrake: '刹车',
+        ctrlBoost: '加速',
+        ctrlReset: '重置车辆',
+        toastReset: '车辆已重置',
+        toastArmored: '重装甲目标！请按住 SHIFT 加速高速撞击！',
+        toastTrap: '触碰陷阱！ -2.0秒',
+        toastHazard: '进入危险区域！ -3.5秒 强制复位',
+        toastShatter: 'SHATTER! +{bonus}秒（剩余 {rem} 个）',
+        toastPortalOpen: '全部目标已摧毁！次元传送门已开启 — 冲入传送门！',
+        toastWarp: '次元跃迁 ▶ SECTOR {sector}: {biome}',
+        initError: '初始化错误',
+        webglError: 'WebGL 初始化失败',
+        stageError: '关卡生成错误',
+        biome_cyber: '霓虹赛博荒野',
+        surface_cyber: '赛博抓地',
+        biome_mars: '火星赤土峡谷',
+        surface_mars: '火星沙地',
+        biome_ice: '冰封水晶平原',
+        surface_ice: '冰面漂移',
+        biome_lava: '暮光熔岩地带',
+        surface_lava: '玄武岩',
+        biome_asteroid: '低重力小行星带',
+        surface_asteroid: '低重力尘埃',
+        biome_ruins: '迷雾古代巨石遗迹',
+        surface_ruins: '苔藓石板'
+      }
+    };
+
+    function detectInitialLang() {
+      const nav = (typeof navigator !== 'undefined' && navigator.language) ? navigator.language.toLowerCase() : 'en';
+      const prefix = nav.slice(0, 2);
+      if (I18N[prefix]) return prefix;
+      return 'en';
+    }
+
+    let currentLang = detectInitialLang();
+
+    function t(key, params = null) {
+      const dict = I18N[currentLang] || I18N.en;
+      let str = dict[key] !== undefined ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+      if (params) {
+        for (const k in params) {
+          str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), params[k]);
+        }
+      }
+      return str;
+    }
+
+    // =========================================================================
     // 1. DETERMINISTIC PRNG & PROCEDURAL BIOME PRESETS
     // =========================================================================
     function createRNG(seed) {
@@ -511,17 +806,15 @@
       return function () {
         a |= 0;
         a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        let tVal = Math.imul(a ^ (a >>> 15), 1 | a);
+        tVal = (tVal + Math.imul(tVal ^ (tVal >>> 7), 61 | tVal)) ^ tVal;
+        return ((tVal ^ (tVal >>> 14)) >>> 0) / 4294967296;
       };
     }
 
     const BIOMES = [
       {
         id: 'cyber',
-        name: 'NEON CYBER',
-        surfaceLabel: 'CYBER GRIP',
         terrainMode: 'ridges',
         gravity: -18.0,
         lateralFriction: 9.2,
@@ -551,8 +844,6 @@
       },
       {
         id: 'mars',
-        name: 'MARS CANYON',
-        surfaceLabel: 'RED SAND',
         terrainMode: 'canyon',
         gravity: -11.8,
         lateralFriction: 6.2,
@@ -582,8 +873,6 @@
       },
       {
         id: 'ice',
-        name: 'GLACIAL CRYSTAL',
-        surfaceLabel: 'ICE DRIFT',
         terrainMode: 'hills',
         gravity: -17.5,
         lateralFriction: 3.6,
@@ -613,8 +902,6 @@
       },
       {
         id: 'lava',
-        name: 'LAVA CALDERA',
-        surfaceLabel: 'BASALT',
         terrainMode: 'caldera',
         gravity: -19.2,
         lateralFriction: 8.2,
@@ -644,8 +931,6 @@
       },
       {
         id: 'asteroid',
-        name: 'LOW-G ASTEROID',
-        surfaceLabel: 'LOW-G DUST',
         terrainMode: 'craters',
         gravity: -8.2,
         lateralFriction: 5.4,
@@ -675,8 +960,6 @@
       },
       {
         id: 'ruins',
-        name: 'MONOLITH RUINS',
-        surfaceLabel: 'MOSS STONE',
         terrainMode: 'terraces',
         gravity: -18.0,
         lateralFriction: 8.6,
@@ -725,7 +1008,7 @@
         this._bpm = 138;
         this._style = 'dorian';
         this._scale = [0, 2, 3, 5, 7, 9, 10];
-        this._rootMidi = 45; // A2
+        this._rootMidi = 45;
         this._bassPattern = [];
         this._arpPattern = [];
         this._running = false;
@@ -741,7 +1024,6 @@
         this.bgmGain.gain.value = 0.24;
         this.bgmGain.connect(this.twAudio.masterGain);
 
-        // Soft distortion curve for Phrygian rock/lava bass
         this.distortionNode = ctx.createWaveShaper();
         const curve = new Float32Array(256);
         for (let i = 0; i < 256; i++) {
@@ -751,7 +1033,6 @@
         this.distortionNode.curve = curve;
         this.distortionNode.connect(this.bgmGain);
 
-        // Continuous 4WD Engine Hum
         this.engineOsc = ctx.createOscillator();
         this.engineOsc.type = 'sawtooth';
         this.engineOsc.frequency.value = 50;
@@ -765,7 +1046,6 @@
         this.engineGain.connect(this.twAudio.masterGain);
         this.engineOsc.start();
 
-        // Continuous Boost Jet Noise
         const bufLen = ctx.sampleRate * 1;
         const nBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
         const data = nBuf.getChannelData(0);
@@ -804,12 +1084,10 @@
           this._scale = [0, 1, 4, 5, 7, 8, 10];
           this._rootMidi = [40, 41, 43, 45][Math.floor(rng() * 4)];
         } else {
-          // lydian
           this._scale = [0, 2, 4, 6, 7, 9, 11];
           this._rootMidi = [48, 50, 52, 53][Math.floor(rng() * 4)];
         }
 
-        // Compose 16-step Bass & Arp/Melody patterns procedurally
         this._bassPattern = [];
         this._arpPattern = [];
         const chordRoots = [0, 0, 3, 4, 0, 0, 5, 4];
@@ -817,7 +1095,6 @@
           const barPart = chordRoots[Math.floor(i / 2) % chordRoots.length];
           const bassDeg = (i % 4 === 0) ? barPart : (rng() < 0.45 ? barPart : (rng() < 0.5 ? -1 : (barPart + 4) % 7));
           this._bassPattern.push(bassDeg);
-
           if (this._style === 'lydian' && i % 2 === 1 && rng() < 0.35) {
             this._arpPattern.push(-1);
           } else {
@@ -825,7 +1102,6 @@
           }
         }
 
-        // Seamless crossfade on sector shift
         if (this.ctx && this.bgmGain) {
           const now = this.ctx.currentTime;
           this.bgmGain.gain.cancelScheduledValues(now);
@@ -848,7 +1124,7 @@
 
       _scheduler() {
         if (!this.ctx || !this._running) return;
-        const stepDur = 60 / this._bpm / 4; // 16th note
+        const stepDur = 60 / this._bpm / 4;
         while (this._nextNoteTime < this.ctx.currentTime + 0.12) {
           this._playStep(this._step, this._nextNoteTime, stepDur);
           this._nextNoteTime += stepDur;
@@ -857,24 +1133,19 @@
       }
 
       _playStep(step, time, dur) {
-        const ctx = this.ctx;
-        // 1. Drums
         const kickHit = (this._style === 'dorian' && step % 4 === 0) ||
                         (this._style === 'phrygian' && (step === 0 || step === 3 || step === 8 || step === 10)) ||
                         (this._style === 'lydian' && (step === 0 || step === 6 || step === 10));
         if (kickHit) this._trigKick(time);
-
         if (step === 4 || step === 12) this._trigSnare(time, this._style === 'phrygian' ? 0.14 : 0.09);
         if (step % 2 === 1 && this._style !== 'lydian') this._trigHat(time);
 
-        // 2. Bassline
         const bDeg = this._bassPattern[step];
         if (bDeg >= 0) {
           const midi = this._rootMidi - 12 + this._scale[bDeg % this._scale.length];
           this._trigBass(this._midiToFreq(midi), time, dur * 0.9);
         }
 
-        // 3. Lead / Arpeggio / FM Pad
         const aDeg = this._arpPattern[step];
         if (aDeg >= 0) {
           const oct = (step % 8 >= 4) ? 12 : 0;
@@ -990,16 +1261,16 @@
 
       updateVehicleSound(speedAbs, boosting, active) {
         if (!this.ctx || !this.engineOsc) return;
-        const t = this.ctx.currentTime;
+        const tm = this.ctx.currentTime;
         if (!active) {
-          this.engineGain.gain.setTargetAtTime(0, t, 0.05);
-          this.boostNoiseGain.gain.setTargetAtTime(0, t, 0.05);
+          this.engineGain.gain.setTargetAtTime(0, tm, 0.05);
+          this.boostNoiseGain.gain.setTargetAtTime(0, tm, 0.05);
           return;
         }
         const norm = Math.min(1, speedAbs / 45);
-        this.engineOsc.frequency.setTargetAtTime(48 + norm * 115 + (boosting ? 42 : 0), t, 0.04);
-        this.engineGain.gain.setTargetAtTime(0.045 + norm * 0.065, t, 0.05);
-        this.boostNoiseGain.gain.setTargetAtTime(boosting ? 0.08 : 0.0, t, 0.04);
+        this.engineOsc.frequency.setTargetAtTime(48 + norm * 115 + (boosting ? 42 : 0), tm, 0.04);
+        this.engineGain.gain.setTargetAtTime(0.045 + norm * 0.065, tm, 0.05);
+        this.boostNoiseGain.gain.setTargetAtTime(boosting ? 0.08 : 0.0, tm, 0.04);
       }
 
       playShatterSE(kind, pos) {
@@ -1022,12 +1293,22 @@
     const radarCtx = radarCanvas.getContext('2d');
 
     const ui = {
+      langBtns: document.querySelectorAll('.lang-btn'),
       hudSector: document.getElementById('hud-sector'),
       hudBiome: document.getElementById('hud-biome'),
       hudGoalLabel: document.getElementById('hud-goal-label'),
       hudTargets: document.getElementById('hud-targets'),
       hudGravity: document.getElementById('hud-gravity'),
       hudSurface: document.getElementById('hud-surface'),
+      lblGravity: document.getElementById('lbl-gravity'),
+      lblSurface: document.getElementById('lbl-surface'),
+      lblTimeRem: document.getElementById('lbl-time-rem'),
+      lblElapsed: document.getElementById('lbl-elapsed'),
+      lblTotalShatter: document.getElementById('lbl-total-shatter'),
+      ctrlDrive: document.getElementById('ctrl-drive'),
+      ctrlBrake: document.getElementById('ctrl-brake'),
+      ctrlBoost: document.getElementById('ctrl-boost'),
+      ctrlReset: document.getElementById('ctrl-reset'),
       hudTimeLeft: document.getElementById('hud-time-left'),
       hudElapsed: document.getElementById('hud-elapsed'),
       hudTotalShatter: document.getElementById('hud-total-shatter'),
@@ -1041,6 +1322,8 @@
       modalDesc: document.getElementById('modal-desc'),
       modalFeatures: document.getElementById('modal-features'),
       resultStats: document.getElementById('result-stats'),
+      lblStatSector: document.getElementById('lbl-stat-sector'),
+      lblStatShatter: document.getElementById('lbl-stat-shatter'),
       statSector: document.getElementById('stat-sector'),
       statShatter: document.getElementById('stat-shatter'),
       btnStart: document.getElementById('btn-start')
@@ -1056,6 +1339,7 @@
     let isBoostingNow = false;
     let toastTimer = 0;
     let initError = null;
+    let initErrorKey = null;
     let portalOpen = false;
     let lastBounceTime = 0;
 
@@ -1087,6 +1371,68 @@
     const _camDesiredTarget = new TW.Vector3();
     const _trailPos = new TW.Vector3();
 
+    function applyStaticTranslations() {
+      document.documentElement.lang = currentLang;
+      ui.langBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === currentLang);
+      });
+
+      ui.lblGravity.textContent = t('gravity');
+      ui.lblSurface.textContent = t('surface');
+      ui.lblTimeRem.textContent = t('timeRemaining');
+      ui.lblElapsed.textContent = t('elapsed');
+      ui.lblTotalShatter.textContent = t('totalShatter');
+      ui.ctrlDrive.textContent = t('ctrlDrive');
+      ui.ctrlBrake.textContent = t('ctrlBrake');
+      ui.ctrlBoost.textContent = t('ctrlBoost');
+      ui.ctrlReset.textContent = t('ctrlReset');
+      ui.lblStatSector.textContent = t('statSector');
+      ui.lblStatShatter.textContent = t('statShatter');
+
+      if (gameState === 'menu') {
+        ui.modalTitle.textContent = t('title');
+        if (initError) {
+          ui.modalDesc.textContent = `${t(initErrorKey || 'initError')}: ${initError.message || initError}`;
+        } else {
+          ui.modalDesc.textContent = t('menuDesc');
+        }
+        ui.modalFeatures.innerHTML =
+          `<div>・<strong>${t('feature1Title')}</strong>：${t('feature1Body')}</div>` +
+          `<div>・<strong>${t('feature2Title')}</strong>：${t('feature2Body')}</div>` +
+          `<div>・<strong>${t('feature3Title')}</strong>：${t('feature3Body')}</div>`;
+        ui.modalFeatures.style.display = 'block';
+        ui.resultStats.style.display = 'none';
+        ui.btnStart.textContent = t('btnStart');
+      } else if (gameState === 'gameover') {
+        ui.modalTitle.textContent = t('gameoverTitle');
+        ui.modalDesc.textContent = t('gameoverDesc', {
+          sector: String(sectorNumber).padStart(2, '0'),
+          biome: t(`biome_${currentBiome.id}`)
+        });
+        ui.modalFeatures.style.display = 'none';
+        ui.resultStats.style.display = 'grid';
+        ui.statSector.textContent = sectorNumber;
+        ui.statShatter.textContent = totalShattered;
+        ui.btnStart.textContent = t('btnRetry');
+      }
+
+      if (scene) updateHUD();
+    }
+
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      applyStaticTranslations();
+    }
+
+    ui.langBtns.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setLanguage(btn.dataset.lang);
+      });
+    });
+
     function showToast(msg, duration = 1.6) {
       ui.toast.textContent = msg;
       ui.toast.classList.add('show');
@@ -1104,7 +1450,7 @@
 
     function handleStartAction() {
       if (initError) {
-        ui.modalDesc.textContent = `初期化エラー: ${initError.message || initError}`;
+        ui.modalDesc.textContent = `${t(initErrorKey || 'initError')}: ${initError.message || initError}`;
         return;
       }
       if (!game) return;
@@ -1120,7 +1466,7 @@
       ui.overlay.classList.add('hidden');
       document.body.classList.remove('modal-open');
       gameState = 'playing';
-      showToast(`SECTOR ${String(sectorNumber).padStart(2, '0')} // ${currentBiome.name}`, 2.2);
+      showToast(`${t('sectorPrefix')} ${String(sectorNumber).padStart(2, '0')} // ${t(`biome_${currentBiome.id}`)}`, 2.2);
     }
 
     ui.btnStart.addEventListener('click', (e) => {
@@ -1137,6 +1483,9 @@
         }
       }
     });
+
+    // Apply initial translations immediately
+    applyStaticTranslations();
 
     // =========================================================================
     // 4. WEBGL ENGINE INIT (WITH WEBGL 1.0 & dFdx FALLBACK)
@@ -1177,7 +1526,8 @@
       audioEngine = new ProceduralAudioEngine(game.audio);
     } catch (err) {
       initError = err;
-      ui.modalDesc.textContent = `WebGL初期化に失敗しました: ${err.message || err}`;
+      initErrorKey = 'webglError';
+      applyStaticTranslations();
     }
 
     // =========================================================================
@@ -1209,18 +1559,15 @@
       currentBiome = pickBiome(secNum, rng);
       const biome = currentBiome;
 
-      // Dynamic difficulty scaling
       const targetCount = Math.min(16, 5 + Math.floor(secNum * 1.4));
       const baseLimit = Math.max(48, 82 - (secNum - 1) * 3);
       if (secNum === 1) {
         sectorTimeLeft = baseLimit;
       } else {
-        // Carry over remaining time + sector clear bonus, capped reasonably
         sectorTimeLeft = Math.min(110, Math.max(42, sectorTimeLeft + Math.max(24, 42 - secNum * 1.5)));
       }
       boostFuel = 1.0;
 
-      // Configure Post-Processing & Audio
       const pp = game.renderer.postProcessor;
       if (pp) {
         pp.bloom.intensity = biome.bloomIntensity;
@@ -1263,7 +1610,6 @@
       dirLight.shadowFar = 165;
       scene.add(dirLight);
 
-      // Procedural Terrain
       const grassTex = TW.Texture3D.createGrid(256, 8, biome.texBg, biome.texLine, 2);
       const rockTex = TW.Texture3D.createNoise(128, 1.4);
       const snowTex = TW.Texture3D.createGrid(256, 4, biome.texBg, biome.texLine, 3);
@@ -1309,12 +1655,10 @@
             const raw = Math.sin(wx * ns + phaseA) * Math.cos(wz * ns + phaseB) * mh;
             h = Math.round(raw / 2.2) * 2.2 + Math.sin(wx * 0.08) * 0.7;
           } else {
-            // ridges / hills
             h = Math.sin(wx * ns + phaseA) * Math.cos(wz * ns * 1.1 + phaseB) * mh * 0.6 +
                 Math.abs(Math.sin((wx + wz) * ns * 1.6 + phaseA)) * mh * 0.4;
           }
 
-          // Smooth spawn pad at (0, -86)
           const spawnDist = Math.hypot(wx, wz + 86);
           if (spawnDist < 16) {
             h *= Math.max(0.15, spawnDist / 16);
@@ -1423,7 +1767,7 @@
             const now = performance.now() * 0.001;
             if (now - lastBounceTime > 0.45) {
               lastBounceTime = now;
-              showToast('重装甲ターゲット！SHIFTブーストで高速体当たりせよ！', 1.5);
+              showToast(t('toastArmored'), 1.5);
               game.audio.playTone(150, 0.14, 'square', 0.25, other.position, 90);
               scene.camera.shake3D(0.3, 0.18, 25);
             }
@@ -1438,7 +1782,7 @@
             lastBounceTime = now;
             if (other.userData.isTrap) {
               sectorTimeLeft = Math.max(0, sectorTimeLeft - 2.0);
-              showToast('トラップ接触！ -2.0s', 1.0);
+              showToast(t('toastTrap'), 1.0);
             }
             game.audio.playTone(130, 0.16, 'sawtooth', 0.28, other.position, 70);
             scene.camera.shake3D(0.45, 0.22, 28);
@@ -1507,7 +1851,6 @@
           rimPower: isArmored ? 1.8 : 2.6
         });
         if (!isArmored) {
-          // Tone down emissive so baseColor + rim shine nicely under bloom
           mat.emissive[0] *= 0.28;
           mat.emissive[1] *= 0.28;
           mat.emissive[2] *= 0.28;
@@ -1522,13 +1865,7 @@
           isStatic: true,
           mass: isArmored ? 90 : 45,
           collider: { type: 'obb', halfExtents: new TW.Vector3(w * 0.5, h * 0.5, d * 0.5) },
-          userData: {
-            isTarget: true,
-            shattered: false,
-            armored: isArmored,
-            kind,
-            color: baseCol
-          }
+          userData: { isTarget: true, shattered: false, armored: isArmored, kind, color: baseCol }
         });
         ent.position.set(tx, ty + h * 0.48, tz);
         ent.rotation.y = rng() * Math.PI;
@@ -1539,7 +1876,6 @@
         targets.push(ent);
       }
 
-      // Hard Barriers (unbreakable obstacles that scale with sector)
       const barrierCount = Math.min(10, 2 + secNum);
       const barrierMat = new TW.Material3D({
         baseColor: 0x364154,
@@ -1565,7 +1901,6 @@
         scene.add(bar);
       }
 
-      // Moving / Rotating Traps (appear from Sector 2+)
       const trapCount = Math.min(8, Math.max(0, secNum - 1));
       const trapMat = new TW.Material3D({
         baseColor: 0xff2244,
@@ -1598,7 +1933,6 @@
         });
       }
 
-      // Danger Hazard Zones (appear from Sector 2+, more in Lava/Asteroid)
       const hazardCount = Math.min(6, (biome.id === 'lava' ? 3 : 0) + Math.floor(secNum * 0.75));
       const hazMat = new TW.Material3D({
         baseColor: 0xff3300,
@@ -1621,14 +1955,13 @@
     }
 
     // =========================================================================
-    // 8. DYNAMIC DIMENSION PORTAL (OPENS AFTER ALL TARGETS SHATTERED)
+    // 8. DYNAMIC DIMENSION PORTAL
     // =========================================================================
     function buildDimensionPortal(biome, rng) {
       portalSystem = new TW.PortalSystem3D();
       portalSystem.teleportCooldown = 0.6;
       scene.portalSystem = portalSystem;
 
-      // Place portal in far area / high ground
       const px = (rng() - 0.5) * 60;
       const pz = 88 + rng() * 16;
       const py = terrain.getHeightAt(px, pz) + 2.6;
@@ -1644,9 +1977,8 @@
       exitPortal.rotation.set(0, Math.PI, 0);
       exitPortal.syncQuaternionFromEuler();
       exitPortal.updateWorldMatrix(false);
-      exitPortal.visible = false; // Hidden until all targets shattered
+      exitPortal.visible = false;
 
-      // Remote preview pocket at y = 160 so Portal3D renders a live dimensional vista inside the gate
       previewPortal = new TW.Portal3D({
         name: 'dimension_preview_anchor',
         width: 7.5,
@@ -1673,7 +2005,6 @@
       scene.add(exitPortal);
       scene.add(previewPortal);
 
-      // Gate Frame (initially dim, glows brightly when unlocked)
       const frameMat = new TW.Material3D({
         baseColor: 0x1e283b,
         metallic: 0.7,
@@ -1711,7 +2042,7 @@
       particles.emitBurst(50, exitPortal.position, 16, 1.0, 22, currentBiome.portalColor);
       game.audio.playTone(523.25, 0.18, 'triangle', 0.25);
       setTimeout(() => game.audio.playTone(783.99, 0.35, 'triangle', 0.28), 130);
-      showToast('全ターゲット破壊！次元の空間ポータルが開いた — 突入せよ！', 3.2);
+      showToast(t('toastPortalOpen'), 3.2);
     }
 
     function buildArenaBounds() {
@@ -1769,7 +2100,7 @@
 
         const rem = countRemainingTargets();
         if (rem > 0) {
-          showToast(`SHATTER! +${timeBonus.toFixed(1)}s (残り ${rem} 個)`, 1.25);
+          showToast(t('toastShatter', { bonus: timeBonus.toFixed(1), rem }), 1.25);
         } else {
           activateDimensionPortal();
         }
@@ -1802,16 +2133,16 @@
 
     function updateHUD() {
       const rem = countRemainingTargets();
-      ui.hudSector.textContent = `SECTOR ${String(sectorNumber).padStart(2, '0')}`;
-      ui.hudBiome.textContent = currentBiome.name;
+      ui.hudSector.textContent = `${t('sectorPrefix')} ${String(sectorNumber).padStart(2, '0')}`;
+      ui.hudBiome.textContent = t(`biome_${currentBiome.id}`);
       ui.hudGravity.textContent = currentBiome.gravity.toFixed(1);
-      ui.hudSurface.textContent = currentBiome.surfaceLabel;
+      ui.hudSurface.textContent = t(`surface_${currentBiome.id}`);
 
       if (portalOpen) {
-        ui.hudGoalLabel.textContent = '目標';
-        ui.hudTargets.innerHTML = 'PORTAL OPEN <span>▶ 突入せよ</span>';
+        ui.hudGoalLabel.textContent = t('goalPortal');
+        ui.hudTargets.innerHTML = `${t('portalOpenText')} <span>${t('portalOpenSub')}</span>`;
       } else {
-        ui.hudGoalLabel.textContent = '残りターゲット';
+        ui.hudGoalLabel.textContent = t('targetsRemaining');
         ui.hudTargets.innerHTML = `${rem} <span>/ ${targets.length}</span>`;
       }
 
@@ -1854,7 +2185,6 @@
         y: ((wz + 120) / 240) * h
       });
 
-      // Hazard zones
       for (let i = 0; i < hazardZones.length; i++) {
         const hz = hazardZones[i];
         const pt = toRadar(hz.x, hz.z);
@@ -1864,16 +2194,14 @@
         radarCtx.fill();
       }
 
-      // Targets
       for (let i = 0; i < targets.length; i++) {
-        const t = targets[i];
-        if (t.userData.shattered) continue;
-        const pt = toRadar(t.position.x, t.position.z);
-        radarCtx.fillStyle = t.userData.armored ? '#d466ff' : '#56ff9f';
+        const tg = targets[i];
+        if (tg.userData.shattered) continue;
+        const pt = toRadar(tg.position.x, tg.position.z);
+        radarCtx.fillStyle = tg.userData.armored ? '#d466ff' : '#56ff9f';
         radarCtx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
       }
 
-      // Dimension Portal
       if (exitPortal) {
         const pp = toRadar(exitPortal.position.x, exitPortal.position.z);
         radarCtx.strokeStyle = portalOpen ? '#00ffff' : 'rgba(255,255,255,0.3)';
@@ -1883,7 +2211,6 @@
         radarCtx.stroke();
       }
 
-      // Player
       if (chassis) {
         const pl = toRadar(chassis.position.x, chassis.position.z);
         radarCtx.fillStyle = '#ffffff';
@@ -1898,13 +2225,7 @@
       audioEngine.updateVehicleSound(0, false, false);
       ui.overlay.classList.remove('hidden');
       document.body.classList.add('modal-open');
-      ui.modalTitle.textContent = 'DIMENSION TIME UP!';
-      ui.modalDesc.textContent = `SECTOR ${String(sectorNumber).padStart(2, '0')}（${currentBiome.name}）でタイムアップ！`;
-      ui.modalFeatures.style.display = 'none';
-      ui.resultStats.style.display = 'grid';
-      ui.statSector.textContent = sectorNumber;
-      ui.statShatter.textContent = totalShattered;
-      ui.btnStart.textContent = 'RETRY FROM SECTOR 1';
+      applyStaticTranslations();
     }
 
     // =========================================================================
@@ -1919,7 +2240,6 @@
         elapsedSim += dt;
         if (hazardCooldown > 0) hazardCooldown -= dt;
 
-        // Animate moving traps
         for (let i = 0; i < movingTraps.length; i++) {
           const tr = movingTraps[i];
           const nx = tr.originX + Math.sin(elapsedSim * tr.speed + tr.phase) * tr.ampX;
@@ -1957,10 +2277,9 @@
 
           if (input.isKeyPressed('KeyR')) {
             resetVehicle();
-            showToast('VEHICLE RESET', 1.0);
+            showToast(t('toastReset'), 1.0);
           }
 
-          // Upright stabilization
           const e = chassis.worldMatrix.elements;
           if (e[5] < 0.25) {
             chassis.angularVelocity.x *= 0.8;
@@ -1970,7 +2289,6 @@
             chassis.syncQuaternionFromEuler();
           }
 
-          // Hazard zone check
           if (hazardCooldown <= 0) {
             for (let i = 0; i < hazardZones.length; i++) {
               const hz = hazardZones[i];
@@ -1978,7 +2296,7 @@
               if (d < hz.radius) {
                 hazardCooldown = 1.6;
                 sectorTimeLeft = Math.max(0, sectorTimeLeft - 3.5);
-                showToast('DANGER ZONE! -3.5s 強制復帰', 1.5);
+                showToast(t('toastHazard'), 1.5);
                 game.audio.playNoise(0.3, 900, 0.35);
                 resetVehicle();
                 break;
@@ -1986,7 +2304,6 @@
             }
           }
 
-          // Trails & Engine Audio
           const speedAbs = Math.abs(vehicle.speedKmh) / 3.6;
           if (speedAbs > 5.0) {
             _vA.set(e[0], e[1], e[2]).normalize();
@@ -2001,14 +2318,16 @@
           }
           audioEngine.updateVehicleSound(speedAbs, isBoostingNow, true);
 
-          // Check Dimension Portal entry when open
           if (portalOpen && exitPortal) {
             const distPortal = chassis.position.distanceTo(exitPortal.position);
             if (distPortal < 5.0) {
               sectorNumber++;
               game.audio.playTone(320, 0.35, 'sine', 0.32, null, 960);
               buildSector(sectorNumber);
-              showToast(`DIMENSION WARP -> SECTOR ${String(sectorNumber).padStart(2, '0')}: ${currentBiome.name}`, 2.6);
+              showToast(t('toastWarp', {
+                sector: String(sectorNumber).padStart(2, '0'),
+                biome: t(`biome_${currentBiome.id}`)
+              }), 2.6);
               return;
             }
           }
@@ -2031,7 +2350,6 @@
           dirLight.shadowTarget.copy(chassis.position);
         }
 
-        // Smooth Chase Camera
         const ce = chassis.worldMatrix.elements;
         _vA.set(ce[8], ce[9], ce[10]).normalize();
         _camDesiredPos.copy(chassis.position).addScaledVector(_vA, -10.8);
@@ -2061,7 +2379,8 @@
         game.start();
       } catch (err) {
         initError = err;
-        ui.modalDesc.textContent = `ステージ構築エラー: ${err.message || err}`;
+        initErrorKey = 'stageError';
+        applyStaticTranslations();
       }
     }
   </script>
