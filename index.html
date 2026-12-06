@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HYPER SHATTER 4WD — 3D Driving &amp; Voronoi Destruction</title>
+  <title>HYPER SHATTER 4WD — Infinite Dimension Drive</title>
   <style>
     * {
       box-sizing: border-box;
@@ -38,34 +38,37 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 18px 22px;
+      padding: 16px 20px;
       z-index: 10;
     }
     .hud-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 16px;
+      gap: 14px;
     }
     .hud-card {
-      background: rgba(8, 14, 26, 0.72);
+      background: rgba(8, 14, 26, 0.74);
       border: 1px solid rgba(90, 200, 255, 0.35);
       border-radius: 10px;
-      padding: 10px 16px;
+      padding: 10px 15px;
       backdrop-filter: blur(8px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .stage-badge {
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
+      font-weight: 800;
+      letter-spacing: 0.12em;
       color: #5cd6ff;
       text-transform: uppercase;
       margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
     }
-    .sector-pill {
+    .biome-pill {
       display: inline-block;
-      margin-left: 8px;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 10px;
@@ -73,11 +76,6 @@
       background: rgba(0, 229, 255, 0.18);
       border: 1px solid rgba(0, 229, 255, 0.5);
       color: #9bf3ff;
-    }
-    .sector-pill.beta {
-      background: rgba(255, 136, 0, 0.2);
-      border-color: rgba(255, 136, 0, 0.55);
-      color: #ffd08a;
     }
     .target-row {
       display: flex;
@@ -90,21 +88,39 @@
       font-weight: 600;
     }
     .target-value {
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
       text-shadow: 0 0 12px rgba(92, 214, 255, 0.45);
     }
     .target-value span {
-      font-size: 15px;
+      font-size: 14px;
       color: #7d96ba;
       font-weight: 600;
+    }
+    .meta-strip {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      color: #b7cde8;
+    }
+    .meta-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-variant-numeric: tabular-nums;
+    }
+    .meta-chip strong {
+      color: #7ae3ff;
     }
 
     .timer-box {
       text-align: center;
-      min-width: 190px;
+      min-width: 196px;
     }
     .timer-limit {
       font-size: 32px;
@@ -120,7 +136,7 @@
       animation: pulseWarn 0.6s ease-in-out infinite alternate;
     }
     .timer-elapsed {
-      font-size: 12px;
+      font-size: 11px;
       color: #9fb3d1;
       font-variant-numeric: tabular-nums;
       margin-top: 2px;
@@ -132,7 +148,7 @@
 
     .controls-card {
       font-size: 12px;
-      line-height: 1.65;
+      line-height: 1.6;
       color: #b7c8e0;
       text-align: right;
     }
@@ -148,27 +164,35 @@
       font-weight: 700;
       margin: 0 2px;
     }
+    .bgm-badge {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #ffd37a;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
 
-    /* Center Toast / Portal / Shatter Notification */
+    /* Center Toast */
     #toast-area {
       position: fixed;
-      top: 108px;
+      top: 126px;
       left: 50%;
       transform: translateX(-50%);
       pointer-events: none;
       z-index: 15;
       text-align: center;
+      width: 90%;
     }
     .toast-msg {
       display: inline-block;
-      padding: 8px 20px;
+      padding: 8px 22px;
       border-radius: 999px;
-      background: rgba(10, 20, 38, 0.84);
-      border: 1px solid rgba(0, 229, 255, 0.6);
+      background: rgba(10, 20, 38, 0.88);
+      border: 1px solid rgba(0, 229, 255, 0.65);
       color: #e6fbff;
       font-size: 15px;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       box-shadow: 0 0 24px rgba(0, 229, 255, 0.35);
       opacity: 0;
       transform: translateY(-8px) scale(0.95);
@@ -179,17 +203,17 @@
       transform: translateY(0) scale(1);
     }
 
-    /* Bottom HUD: Speedometer & Boost */
+    /* Bottom HUD: Radar & Speedometer */
     .hud-bottom {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
     }
     .mini-radar {
-      width: 150px;
-      height: 150px;
+      width: 154px;
+      height: 154px;
       border-radius: 12px;
-      background: rgba(8, 14, 26, 0.76);
+      background: rgba(8, 14, 26, 0.78);
       border: 1px solid rgba(90, 200, 255, 0.35);
       position: relative;
       overflow: hidden;
@@ -205,7 +229,7 @@
       align-items: center;
       gap: 16px;
       padding: 12px 20px;
-      min-width: 250px;
+      min-width: 255px;
     }
     .speed-gauge {
       position: relative;
@@ -250,7 +274,7 @@
     }
     .boost-bar-wrap {
       margin-top: 8px;
-      width: 128px;
+      width: 130px;
       height: 7px;
       background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
@@ -285,17 +309,17 @@
       position: relative;
       z-index: 2;
       pointer-events: auto;
-      max-width: 560px;
+      max-width: 580px;
       width: 90%;
       background: rgba(12, 20, 36, 0.94);
       border: 1px solid rgba(92, 214, 255, 0.45);
       border-radius: 16px;
-      padding: 32px 34px;
+      padding: 30px 32px;
       text-align: center;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(0, 195, 255, 0.18);
     }
     .modal h1 {
-      font-size: 32px;
+      font-size: 30px;
       font-weight: 900;
       letter-spacing: 0.06em;
       background: linear-gradient(135deg, #ffffff 0%, #63e2ff 55%, #ff9d3b 100%);
@@ -307,7 +331,7 @@
       font-size: 14px;
       line-height: 1.7;
       color: #bfd0ea;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .feature-list {
       text-align: left;
@@ -315,7 +339,7 @@
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 10px;
       padding: 12px 16px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
       font-size: 13px;
       line-height: 1.7;
       color: #d6e4f7;
@@ -353,7 +377,7 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
     .stat-box {
       background: rgba(255, 255, 255, 0.05);
@@ -372,7 +396,7 @@
       margin-top: 2px;
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: 760px) {
       .controls-card { display: none; }
       .mini-radar { width: 112px; height: 112px; }
       .speed-card { min-width: 195px; padding: 10px 14px; }
@@ -387,35 +411,40 @@
     <div class="hud-top">
       <div class="hud-card">
         <div class="stage-badge">
-          <span id="hud-stage">STAGE 1 / 3</span>
-          <span id="hud-sector" class="sector-pill">SECTOR ALPHA</span>
+          <span id="hud-sector">SECTOR 01</span>
+          <span id="hud-biome" class="biome-pill">NEON CYBER</span>
         </div>
         <div class="target-row">
-          <span class="target-label">残りターゲット</span>
+          <span class="target-label" id="hud-goal-label">残りターゲット</span>
           <div class="target-value" id="hud-targets">0 <span>/ 0</span></div>
+        </div>
+        <div class="meta-strip">
+          <span class="meta-chip">重力 <strong id="hud-gravity">-18.0</strong> m/s²</span>
+          <span class="meta-chip">路面 <strong id="hud-surface">GRIP</strong></span>
         </div>
       </div>
 
       <div class="hud-card timer-box">
-        <div class="stage-badge">TIME REMAINING</div>
-        <div class="timer-limit" id="hud-time-left">01:30.0</div>
-        <div class="timer-elapsed">経過時間: <span id="hud-elapsed">00:00.0</span></div>
+        <div class="stage-badge" style="justify-content:center;">TIME REMAINING</div>
+        <div class="timer-limit" id="hud-time-left">01:20.0</div>
+        <div class="timer-elapsed">経過: <span id="hud-elapsed">00:00.0</span> &nbsp;|&nbsp; 総破壊: <span id="hud-total-shatter">0</span></div>
       </div>
 
       <div class="hud-card controls-card">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 運転</div>
         <div><kbd>SPACE</kbd> ブレーキ &nbsp;|&nbsp; <kbd>SHIFT</kbd> ブースト</div>
         <div><kbd>R</kbd> 車両リセット</div>
+        <div class="bgm-badge" id="hud-bgm">♪ 140 BPM · DORIAN</div>
       </div>
     </div>
 
     <div id="toast-area">
-      <div class="toast-msg" id="toast-msg">SHATTER!</div>
+      <div class="toast-msg" id="toast-msg">DIMENSION SHIFT!</div>
     </div>
 
     <div class="hud-bottom">
       <div class="mini-radar">
-        <canvas id="radar-canvas" width="150" height="150"></canvas>
+        <canvas id="radar-canvas" width="154" height="154"></canvas>
       </div>
 
       <div class="hud-card speed-card">
@@ -441,22 +470,22 @@
     <div class="modal" id="modal-content">
       <h1 id="modal-title">HYPER SHATTER 4WD</h1>
       <p id="modal-desc">
-        起伏に富んだ3Dフィールドを4WDバギーで駆け抜け、ボロノイ構造体（クリスタル＆ウォール）を体当たりで粉砕せよ！
+        空間ポータルをくぐり抜けるたび、世界観・地形・重力・BGMが一変する無限次元ドライビング・破壊アクション！
       </p>
       <div class="feature-list" id="modal-features">
-        <div>・<strong>4WDサスペンション物理</strong>：急斜面や起伏を乗り越えるオフロード走行</div>
-        <div>・<strong>ボロノイ剛体破砕</strong>：衝突点からリアルに砕け散る破壊ターゲット</div>
-        <div>・<strong>シームレス空間ポータル</strong>：別エリア（Sector Beta）へ即時空間転移</div>
+        <div>・<strong>無限ディメンション転移</strong>：全ターゲット破壊で開く空間ポータルへ突入し次の次元へ</div>
+        <div>・<strong>ボロノイ剛体破砕＆重装甲</strong>：通常ターゲットに加え、高速ブースト体当たり必須の装甲体が出現</div>
+        <div>・<strong>完全プロシージャルBGM</strong>：世界の雰囲気に合わせたスケール・BPM・シンセ音色を自動作曲</div>
       </div>
       <div class="result-stats" id="result-stats" style="display:none;">
-        <div class="stat-box"><div class="k">STAGE TIME</div><div class="v" id="stat-time">00:00.0</div></div>
-        <div class="stat-box"><div class="k">SHATTERED</div><div class="v" id="stat-shatter">0</div></div>
+        <div class="stat-box"><div class="k">REACHED SECTOR</div><div class="v" id="stat-sector">1</div></div>
+        <div class="stat-box"><div class="k">TOTAL SHATTERED</div><div class="v" id="stat-shatter">0</div></div>
       </div>
       <button type="button" class="btn-primary" id="btn-start">START DRIVE</button>
     </div>
   </div>
 
-  <!-- Fallback guard if ./thirdworld.js cannot be loaded (e.g. opened via file:// without local server) -->
+  <!-- Fallback guard if ./thirdworld.js cannot be loaded -->
   <script>
     window.__TW_MODULE_LOADED__ = false;
     document.getElementById('btn-start').addEventListener('click', function () {
@@ -475,57 +504,534 @@
     window.__TW_MODULE_LOADED__ = true;
 
     // =========================================================================
-    // 1. STAGE DEFINITIONS & GAME STATE
+    // 1. DETERMINISTIC PRNG & PROCEDURAL BIOME PRESETS
     // =========================================================================
-    const STAGES = [
+    function createRNG(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const BIOMES = [
       {
-        name: 'STAGE 1 — CANYON SHATTER',
-        timeLimit: 90,
-        seed: 2026,
-        maxHeight: 9.5,
-        noiseScale: 0.026,
-        alphaTargets: 4,
-        betaTargets: 4,
-        skyTop: 0x0a1c3f,
-        skyHorizon: 0x4b7cb5,
-        fogColor: 0x2c4b75
+        id: 'cyber',
+        name: 'NEON CYBER',
+        surfaceLabel: 'CYBER GRIP',
+        terrainMode: 'ridges',
+        gravity: -18.0,
+        lateralFriction: 9.2,
+        rollingResistance: 0.32,
+        suspStiffness: 42000,
+        maxHeight: 11.0,
+        noiseScale: 0.028,
+        skyTop: 0x07102a,
+        skyHorizon: 0x165a9e,
+        fogColor: 0x0f254a,
+        fogNear: 55,
+        fogFar: 205,
+        sunColor: 0xdff6ff,
+        ambientColor: 0x6ba6ff,
+        grassColor: 0x183454,
+        rockColor: 0x2b3b5c,
+        snowColor: 0x00e5ff,
+        texBg: '#0c162b',
+        texLine: '#00d9ff',
+        bloomIntensity: 0.72,
+        bloomThreshold: 0.72,
+        targetPalette: [0x00f0ff, 0xff2ef5, 0x38ffaa],
+        portalColor: 0x00f0ff,
+        musicStyle: 'dorian',
+        scaleName: 'DORIAN',
+        bpmRange: [135, 145]
       },
       {
-        name: 'STAGE 2 — CRIMSON RIDGE',
-        timeLimit: 100,
-        seed: 4096,
-        maxHeight: 12.5,
-        noiseScale: 0.031,
-        alphaTargets: 5,
-        betaTargets: 5,
-        skyTop: 0x2b0f26,
-        skyHorizon: 0xc25b49,
-        fogColor: 0x612f38
+        id: 'mars',
+        name: 'MARS CANYON',
+        surfaceLabel: 'RED SAND',
+        terrainMode: 'canyon',
+        gravity: -11.8,
+        lateralFriction: 6.2,
+        rollingResistance: 0.58,
+        suspStiffness: 33000,
+        maxHeight: 13.5,
+        noiseScale: 0.032,
+        skyTop: 0x2c0e14,
+        skyHorizon: 0xc85538,
+        fogColor: 0x6e2b25,
+        fogNear: 48,
+        fogFar: 195,
+        sunColor: 0xffd2a8,
+        ambientColor: 0xd17a5e,
+        grassColor: 0x8c3926,
+        rockColor: 0x5c2720,
+        snowColor: 0xd97d54,
+        texBg: '#52221a',
+        texLine: '#bd5938',
+        bloomIntensity: 0.55,
+        bloomThreshold: 0.78,
+        targetPalette: [0xff9933, 0xff4422, 0xffd166],
+        portalColor: 0xff8800,
+        musicStyle: 'phrygian',
+        scaleName: 'PHRYGIAN DOM',
+        bpmRange: [125, 135]
       },
       {
-        name: 'STAGE 3 — HYPERSPACE APEX',
-        timeLimit: 115,
-        seed: 8192,
+        id: 'ice',
+        name: 'GLACIAL CRYSTAL',
+        surfaceLabel: 'ICE DRIFT',
+        terrainMode: 'hills',
+        gravity: -17.5,
+        lateralFriction: 3.6,
+        rollingResistance: 0.14,
+        suspStiffness: 38000,
+        maxHeight: 10.5,
+        noiseScale: 0.025,
+        skyTop: 0x092440,
+        skyHorizon: 0x73c9f5,
+        fogColor: 0x3f7ca6,
+        fogNear: 52,
+        fogFar: 205,
+        sunColor: 0xf0fbff,
+        ambientColor: 0x99dcff,
+        grassColor: 0x458fb8,
+        rockColor: 0x2c5678,
+        snowColor: 0xdbf4ff,
+        texBg: '#275978',
+        texLine: '#a8ecff',
+        bloomIntensity: 0.68,
+        bloomThreshold: 0.75,
+        targetPalette: [0x88f7ff, 0x44aaff, 0xe0ffff],
+        portalColor: 0x66f0ff,
+        musicStyle: 'lydian',
+        scaleName: 'LYDIAN',
+        bpmRange: [104, 114]
+      },
+      {
+        id: 'lava',
+        name: 'LAVA CALDERA',
+        surfaceLabel: 'BASALT',
+        terrainMode: 'caldera',
+        gravity: -19.2,
+        lateralFriction: 8.2,
+        rollingResistance: 0.42,
+        suspStiffness: 44000,
         maxHeight: 14.0,
         noiseScale: 0.034,
-        alphaTargets: 6,
-        betaTargets: 6,
-        skyTop: 0x051428,
-        skyHorizon: 0x168099,
-        fogColor: 0x0f3b52
+        skyTop: 0x1a060b,
+        skyHorizon: 0xd94814,
+        fogColor: 0x4d170c,
+        fogNear: 45,
+        fogFar: 185,
+        sunColor: 0xffae70,
+        ambientColor: 0xc25432,
+        grassColor: 0x2b1d1c,
+        rockColor: 0x1e1617,
+        snowColor: 0xff5e1a,
+        texBg: '#1c1213',
+        texLine: '#ff5511',
+        bloomIntensity: 0.78,
+        bloomThreshold: 0.70,
+        targetPalette: [0xff4500, 0xffaa00, 0xff2255],
+        portalColor: 0xff4411,
+        musicStyle: 'phrygian',
+        scaleName: 'PHRYGIAN DOM',
+        bpmRange: [128, 136]
+      },
+      {
+        id: 'asteroid',
+        name: 'LOW-G ASTEROID',
+        surfaceLabel: 'LOW-G DUST',
+        terrainMode: 'craters',
+        gravity: -8.2,
+        lateralFriction: 5.4,
+        rollingResistance: 0.25,
+        suspStiffness: 28000,
+        maxHeight: 12.5,
+        noiseScale: 0.030,
+        skyTop: 0x05040d,
+        skyHorizon: 0x3b1f63,
+        fogColor: 0x1b1033,
+        fogNear: 60,
+        fogFar: 215,
+        sunColor: 0xe6d9ff,
+        ambientColor: 0x8f73c7,
+        grassColor: 0x36324a,
+        rockColor: 0x252236,
+        snowColor: 0x9980d6,
+        texBg: '#221f33',
+        texLine: '#9e7aff',
+        bloomIntensity: 0.70,
+        bloomThreshold: 0.74,
+        targetPalette: [0xc066ff, 0x55ddff, 0xff77cc],
+        portalColor: 0xc066ff,
+        musicStyle: 'lydian',
+        scaleName: 'LYDIAN',
+        bpmRange: [100, 110]
+      },
+      {
+        id: 'ruins',
+        name: 'MONOLITH RUINS',
+        surfaceLabel: 'MOSS STONE',
+        terrainMode: 'terraces',
+        gravity: -18.0,
+        lateralFriction: 8.6,
+        rollingResistance: 0.38,
+        suspStiffness: 40000,
+        maxHeight: 11.5,
+        noiseScale: 0.027,
+        skyTop: 0x0a1c19,
+        skyHorizon: 0x3f7d6e,
+        fogColor: 0x1f453d,
+        fogNear: 40,
+        fogFar: 175,
+        sunColor: 0xd8ffe8,
+        ambientColor: 0x70b89e,
+        grassColor: 0x295241,
+        rockColor: 0x3c4a46,
+        snowColor: 0x75d6ad,
+        texBg: '#243b34',
+        texLine: '#52c496',
+        bloomIntensity: 0.60,
+        bloomThreshold: 0.76,
+        targetPalette: [0x38ffaa, 0xffe066, 0x44ccff],
+        portalColor: 0x38ffaa,
+        musicStyle: 'dorian',
+        scaleName: 'DORIAN',
+        bpmRange: [135, 142]
       }
     ];
 
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO SYNTHESIZER (BGM + ENGINE + SHATTER SE)
+    // =========================================================================
+    class ProceduralAudioEngine {
+      constructor(twAudio) {
+        this.twAudio = twAudio;
+        this.ctx = null;
+        this.bgmGain = null;
+        this.distortionNode = null;
+        this.engineOsc = null;
+        this.engineGain = null;
+        this.boostNoiseGain = null;
+
+        this._timerId = null;
+        this._step = 0;
+        this._nextNoteTime = 0;
+        this._bpm = 138;
+        this._style = 'dorian';
+        this._scale = [0, 2, 3, 5, 7, 9, 10];
+        this._rootMidi = 45; // A2
+        this._bassPattern = [];
+        this._arpPattern = [];
+        this._running = false;
+      }
+
+      _ensure() {
+        const ctx = this.twAudio._ensureContext();
+        if (!ctx) return null;
+        if (this.ctx === ctx) return ctx;
+        this.ctx = ctx;
+
+        this.bgmGain = ctx.createGain();
+        this.bgmGain.gain.value = 0.24;
+        this.bgmGain.connect(this.twAudio.masterGain);
+
+        // Soft distortion curve for Phrygian rock/lava bass
+        this.distortionNode = ctx.createWaveShaper();
+        const curve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) {
+          const x = (i * 2) / 256 - 1;
+          curve[i] = ((3 + 12) * x * 20 * (Math.PI / 180)) / (Math.PI + 12 * Math.abs(x));
+        }
+        this.distortionNode.curve = curve;
+        this.distortionNode.connect(this.bgmGain);
+
+        // Continuous 4WD Engine Hum
+        this.engineOsc = ctx.createOscillator();
+        this.engineOsc.type = 'sawtooth';
+        this.engineOsc.frequency.value = 50;
+        const engFilter = ctx.createBiquadFilter();
+        engFilter.type = 'lowpass';
+        engFilter.frequency.value = 240;
+        this.engineGain = ctx.createGain();
+        this.engineGain.gain.value = 0;
+        this.engineOsc.connect(engFilter);
+        engFilter.connect(this.engineGain);
+        this.engineGain.connect(this.twAudio.masterGain);
+        this.engineOsc.start();
+
+        // Continuous Boost Jet Noise
+        const bufLen = ctx.sampleRate * 1;
+        const nBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = nBuf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = nBuf;
+        nSrc.loop = true;
+        const nFilter = ctx.createBiquadFilter();
+        nFilter.type = 'bandpass';
+        nFilter.frequency.value = 1200;
+        nFilter.Q.value = 1.4;
+        this.boostNoiseGain = ctx.createGain();
+        this.boostNoiseGain.gain.value = 0;
+        nSrc.connect(nFilter);
+        nFilter.connect(this.boostNoiseGain);
+        this.boostNoiseGain.connect(this.twAudio.masterGain);
+        nSrc.start();
+
+        return ctx;
+      }
+
+      _midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      configureTrack(biome, seed) {
+        const rng = createRNG(seed + 777);
+        this._style = biome.musicStyle;
+        const [minBpm, maxBpm] = biome.bpmRange;
+        this._bpm = Math.round(minBpm + rng() * (maxBpm - minBpm));
+
+        if (this._style === 'dorian') {
+          this._scale = [0, 2, 3, 5, 7, 9, 10];
+          this._rootMidi = [43, 45, 47, 48][Math.floor(rng() * 4)];
+        } else if (this._style === 'phrygian') {
+          this._scale = [0, 1, 4, 5, 7, 8, 10];
+          this._rootMidi = [40, 41, 43, 45][Math.floor(rng() * 4)];
+        } else {
+          // lydian
+          this._scale = [0, 2, 4, 6, 7, 9, 11];
+          this._rootMidi = [48, 50, 52, 53][Math.floor(rng() * 4)];
+        }
+
+        // Compose 16-step Bass & Arp/Melody patterns procedurally
+        this._bassPattern = [];
+        this._arpPattern = [];
+        const chordRoots = [0, 0, 3, 4, 0, 0, 5, 4];
+        for (let i = 0; i < 16; i++) {
+          const barPart = chordRoots[Math.floor(i / 2) % chordRoots.length];
+          const bassDeg = (i % 4 === 0) ? barPart : (rng() < 0.45 ? barPart : (rng() < 0.5 ? -1 : (barPart + 4) % 7));
+          this._bassPattern.push(bassDeg);
+
+          if (this._style === 'lydian' && i % 2 === 1 && rng() < 0.35) {
+            this._arpPattern.push(-1);
+          } else {
+            this._arpPattern.push(Math.floor(rng() * 7));
+          }
+        }
+
+        // Seamless crossfade on sector shift
+        if (this.ctx && this.bgmGain) {
+          const now = this.ctx.currentTime;
+          this.bgmGain.gain.cancelScheduledValues(now);
+          this.bgmGain.gain.setValueAtTime(this.bgmGain.gain.value, now);
+          this.bgmGain.gain.linearRampToValueAtTime(0.05, now + 0.12);
+          this.bgmGain.gain.linearRampToValueAtTime(0.24, now + 0.45);
+        }
+
+        return { bpm: this._bpm, scaleName: biome.scaleName };
+      }
+
+      start() {
+        const ctx = this._ensure();
+        if (!ctx || this._running) return;
+        this._running = true;
+        this._step = 0;
+        this._nextNoteTime = ctx.currentTime + 0.05;
+        this._timerId = setInterval(() => this._scheduler(), 30);
+      }
+
+      _scheduler() {
+        if (!this.ctx || !this._running) return;
+        const stepDur = 60 / this._bpm / 4; // 16th note
+        while (this._nextNoteTime < this.ctx.currentTime + 0.12) {
+          this._playStep(this._step, this._nextNoteTime, stepDur);
+          this._nextNoteTime += stepDur;
+          this._step = (this._step + 1) % 16;
+        }
+      }
+
+      _playStep(step, time, dur) {
+        const ctx = this.ctx;
+        // 1. Drums
+        const kickHit = (this._style === 'dorian' && step % 4 === 0) ||
+                        (this._style === 'phrygian' && (step === 0 || step === 3 || step === 8 || step === 10)) ||
+                        (this._style === 'lydian' && (step === 0 || step === 6 || step === 10));
+        if (kickHit) this._trigKick(time);
+
+        if (step === 4 || step === 12) this._trigSnare(time, this._style === 'phrygian' ? 0.14 : 0.09);
+        if (step % 2 === 1 && this._style !== 'lydian') this._trigHat(time);
+
+        // 2. Bassline
+        const bDeg = this._bassPattern[step];
+        if (bDeg >= 0) {
+          const midi = this._rootMidi - 12 + this._scale[bDeg % this._scale.length];
+          this._trigBass(this._midiToFreq(midi), time, dur * 0.9);
+        }
+
+        // 3. Lead / Arpeggio / FM Pad
+        const aDeg = this._arpPattern[step];
+        if (aDeg >= 0) {
+          const oct = (step % 8 >= 4) ? 12 : 0;
+          const midi = this._rootMidi + 12 + oct + this._scale[aDeg % this._scale.length];
+          if (this._style === 'lydian') {
+            if (step % 2 === 0) this._trigFM(this._midiToFreq(midi), time, dur * 2.2);
+          } else {
+            this._trigLead(this._midiToFreq(midi), time, dur * 0.85);
+          }
+        }
+      }
+
+      _trigKick(time) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(135, time);
+        osc.frequency.exponentialRampToValueAtTime(38, time + 0.11);
+        g.gain.setValueAtTime(0.45, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+        osc.connect(g);
+        g.connect(this.bgmGain);
+        osc.start(time);
+        osc.stop(time + 0.15);
+      }
+
+      _trigSnare(time, vol) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(210, time);
+        osc.frequency.exponentialRampToValueAtTime(90, time + 0.09);
+        g.gain.setValueAtTime(vol, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
+        osc.connect(g);
+        g.connect(this.bgmGain);
+        osc.start(time);
+        osc.stop(time + 0.12);
+      }
+
+      _trigHat(time) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(6800, time);
+        g.gain.setValueAtTime(0.035, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.035);
+        osc.connect(g);
+        g.connect(this.bgmGain);
+        osc.start(time);
+        osc.stop(time + 0.04);
+      }
+
+      _trigBass(freq, time, dur) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        const f = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = this._style === 'lydian' ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(freq, time);
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(this._style === 'phrygian' ? 950 : 620, time);
+        f.frequency.exponentialRampToValueAtTime(160, time + dur);
+        g.gain.setValueAtTime(0.24, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        osc.connect(f);
+        f.connect(g);
+        g.connect(this._style === 'phrygian' ? this.distortionNode : this.bgmGain);
+        osc.start(time);
+        osc.stop(time + dur + 0.02);
+      }
+
+      _trigLead(freq, time, dur) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = this._style === 'dorian' ? 'square' : 'sawtooth';
+        osc.frequency.setValueAtTime(freq, time);
+        g.gain.setValueAtTime(0.09, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        osc.connect(g);
+        g.connect(this.bgmGain);
+        osc.start(time);
+        osc.stop(time + dur + 0.02);
+      }
+
+      _trigFM(freq, time, dur) {
+        const ctx = this.ctx;
+        const car = ctx.createOscillator();
+        const mod = ctx.createOscillator();
+        const modG = ctx.createGain();
+        const g = ctx.createGain();
+        car.type = 'sine';
+        mod.type = 'sine';
+        car.frequency.setValueAtTime(freq, time);
+        mod.frequency.setValueAtTime(freq * 2.0, time);
+        modG.gain.setValueAtTime(freq * 0.9, time);
+        modG.gain.exponentialRampToValueAtTime(10, time + dur);
+        g.gain.setValueAtTime(0.11, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        mod.connect(modG);
+        modG.connect(car.frequency);
+        car.connect(g);
+        g.connect(this.bgmGain);
+        car.start(time);
+        mod.start(time);
+        car.stop(time + dur + 0.02);
+        mod.stop(time + dur + 0.02);
+      }
+
+      updateVehicleSound(speedAbs, boosting, active) {
+        if (!this.ctx || !this.engineOsc) return;
+        const t = this.ctx.currentTime;
+        if (!active) {
+          this.engineGain.gain.setTargetAtTime(0, t, 0.05);
+          this.boostNoiseGain.gain.setTargetAtTime(0, t, 0.05);
+          return;
+        }
+        const norm = Math.min(1, speedAbs / 45);
+        this.engineOsc.frequency.setTargetAtTime(48 + norm * 115 + (boosting ? 42 : 0), t, 0.04);
+        this.engineGain.gain.setTargetAtTime(0.045 + norm * 0.065, t, 0.05);
+        this.boostNoiseGain.gain.setTargetAtTime(boosting ? 0.08 : 0.0, t, 0.04);
+      }
+
+      playShatterSE(kind, pos) {
+        if (kind === 'crystal') {
+          this.twAudio.playNoise(0.22, 4200, 0.28, pos);
+          this.twAudio.playTone(980, 0.18, 'sine', 0.22, pos, 1850);
+          this.twAudio.playTone(1320, 0.24, 'triangle', 0.18, pos, 660);
+        } else {
+          this.twAudio.playNoise(0.32, 1600, 0.38, pos);
+          this.twAudio.playTone(220, 0.28, 'sawtooth', 0.28, pos, 65);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. DOM REFERENCES & GAME STATE
+    // =========================================================================
     const canvas = document.getElementById('game-canvas');
     const radarCanvas = document.getElementById('radar-canvas');
     const radarCtx = radarCanvas.getContext('2d');
 
     const ui = {
-      hudStage: document.getElementById('hud-stage'),
       hudSector: document.getElementById('hud-sector'),
+      hudBiome: document.getElementById('hud-biome'),
+      hudGoalLabel: document.getElementById('hud-goal-label'),
       hudTargets: document.getElementById('hud-targets'),
+      hudGravity: document.getElementById('hud-gravity'),
+      hudSurface: document.getElementById('hud-surface'),
       hudTimeLeft: document.getElementById('hud-time-left'),
       hudElapsed: document.getElementById('hud-elapsed'),
+      hudTotalShatter: document.getElementById('hud-total-shatter'),
+      hudBgm: document.getElementById('hud-bgm'),
       hudSpeed: document.getElementById('hud-speed'),
       hudBoost: document.getElementById('hud-boost'),
       speedArc: document.getElementById('speed-arc'),
@@ -535,87 +1041,51 @@
       modalDesc: document.getElementById('modal-desc'),
       modalFeatures: document.getElementById('modal-features'),
       resultStats: document.getElementById('result-stats'),
-      statTime: document.getElementById('stat-time'),
+      statSector: document.getElementById('stat-sector'),
       statShatter: document.getElementById('stat-shatter'),
       btnStart: document.getElementById('btn-start')
     };
 
-    let currentStageIdx = 0;
-    let gameState = 'menu'; // 'menu' | 'playing' | 'clear' | 'gameover'
-    let stageTimeLeft = 90;
-    let stageElapsed = 0;
+    let sectorNumber = 1;
+    let currentBiome = BIOMES[0];
+    let gameState = 'menu'; // 'menu' | 'playing' | 'gameover'
+    let sectorTimeLeft = 80;
     let totalElapsed = 0;
     let totalShattered = 0;
     let boostFuel = 1.0;
+    let isBoostingNow = false;
     let toastTimer = 0;
     let initError = null;
+    let portalOpen = false;
+    let lastBounceTime = 0;
 
-    // Active Scene Objects
     let game = null;
+    let audioEngine = null;
     let scene = null;
     let terrain = null;
     let vehicle = null;
     let chassis = null;
-    let portalAlpha = null;
-    let portalBeta = null;
+    let exitPortal = null;
+    let previewPortal = null;
     let portalSystem = null;
+    let portalFrameParts = [];
+    let portalLight = null;
     let particles = null;
     let trailLeft = null;
     let trailRight = null;
     let dirLight = null;
+
     let targets = [];
+    let movingTraps = [];
+    let hazardZones = [];
     let pendingFractures = [];
     let activeShards = [];
-    let currentSector = 'ALPHA'; // 'ALPHA' (z < 0) | 'BETA' (z >= 0)
-    let prevPosZ = -70;
 
-    // Reusable scratch vectors
     const _vA = new TW.Vector3();
     const _vB = new TW.Vector3();
     const _camDesiredPos = new TW.Vector3();
     const _camDesiredTarget = new TW.Vector3();
     const _trailPos = new TW.Vector3();
-
-    // =========================================================================
-    // 2. AUDIO & UI HELPERS
-    // =========================================================================
-    let engineOsc = null;
-    let engineGain = null;
-    function ensureEngineAudio() {
-      if (!game || engineOsc) return;
-      try {
-        const ctx = game.audio._ensureContext();
-        if (!ctx) return;
-        engineOsc = ctx.createOscillator();
-        engineOsc.type = 'sawtooth';
-        engineOsc.frequency.value = 55;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 260;
-        engineGain = ctx.createGain();
-        engineGain.gain.value = 0.0;
-        engineOsc.connect(filter);
-        filter.connect(engineGain);
-        engineGain.connect(game.audio.masterGain);
-        engineOsc.start();
-      } catch (e) {
-        // Ignore audio errors on restricted environments
-      }
-    }
-
-    function updateEngineAudio(speedAbs, boosting) {
-      if (!engineOsc || !engineGain || !game || !game.audio.ctx) return;
-      const t = game.audio.ctx.currentTime;
-      if (gameState !== 'playing') {
-        engineGain.gain.setTargetAtTime(0.0, t, 0.05);
-        return;
-      }
-      const norm = Math.min(1, speedAbs / 45);
-      const targetFreq = 48 + norm * 115 + (boosting ? 38 : 0);
-      const targetVol = 0.045 + norm * 0.065 + (boosting ? 0.03 : 0);
-      engineOsc.frequency.setTargetAtTime(targetFreq, t, 0.04);
-      engineGain.gain.setTargetAtTime(targetVol, t, 0.05);
-    }
 
     function showToast(msg, duration = 1.6) {
       ui.toast.textContent = msg;
@@ -632,30 +1102,25 @@
       return `${String(m).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenth}`;
     }
 
-    // Bind Start Button immediately BEFORE WebGL/Scene init so it is always responsive
     function handleStartAction() {
       if (initError) {
         ui.modalDesc.textContent = `初期化エラー: ${initError.message || initError}`;
         return;
       }
       if (!game) return;
-      ensureEngineAudio();
-      if (gameState === 'clear') {
-        if (currentStageIdx + 1 < STAGES.length) {
-          currentStageIdx++;
-        } else {
-          currentStageIdx = 0;
-          totalElapsed = 0;
-          totalShattered = 0;
-        }
-        buildStage(currentStageIdx);
-      } else if (gameState === 'gameover') {
-        buildStage(currentStageIdx);
+      audioEngine.start();
+
+      if (gameState === 'gameover') {
+        sectorNumber = 1;
+        totalElapsed = 0;
+        totalShattered = 0;
+        buildSector(sectorNumber);
       }
+
       ui.overlay.classList.add('hidden');
       document.body.classList.remove('modal-open');
       gameState = 'playing';
-      showToast(STAGES[currentStageIdx].name, 2.0);
+      showToast(`SECTOR ${String(sectorNumber).padStart(2, '0')} // ${currentBiome.name}`, 2.2);
     }
 
     ui.btnStart.addEventListener('click', (e) => {
@@ -674,10 +1139,8 @@
     });
 
     // =========================================================================
-    // 3. ENGINE INITIALIZATION
+    // 4. WEBGL ENGINE INIT (WITH WEBGL 1.0 & dFdx FALLBACK)
     // =========================================================================
-    // Thirdworld.js uses GLSL ES 1.00 shaders with OES_standard_derivatives;
-    // force WebGL 1.0 context (and strip HAS_DERIVATIVES if unsupported) so dFdx/dFdy compile cleanly.
     const _origGetContext = canvas.getContext.bind(canvas);
     canvas.getContext = function (type, attrs) {
       if (type === 'webgl2') return null;
@@ -706,104 +1169,156 @@
         fixedDelta: 1 / 60
       });
       game.renderer.enablePostProcessing({
-        bloom: { enabled: true, threshold: 0.76, intensity: 0.62, iterations: 2 },
+        bloom: { enabled: true, threshold: 0.74, intensity: 0.65, iterations: 2 },
         fxaa: { enabled: true },
         vignette: { enabled: true, intensity: 0.28, smoothness: 0.45 },
         colorGrading: { enabled: true, exposure: 1.05, contrast: 1.05, saturation: 1.1 }
       });
+      audioEngine = new ProceduralAudioEngine(game.audio);
     } catch (err) {
       initError = err;
       ui.modalDesc.textContent = `WebGL初期化に失敗しました: ${err.message || err}`;
     }
 
     // =========================================================================
-    // 4. BUILD STAGE & TERRAIN (TWO SECTORS CONNECTED BY PORTALS)
+    // 5. PROCEDURAL SECTOR GENERATOR
     // =========================================================================
-    function buildStage(stageIdx) {
+    function pickBiome(secNum, rng) {
+      if (secNum === 1) return BIOMES[0];
+      const pool = BIOMES.filter((b) => b.id !== currentBiome.id);
+      return pool[Math.floor(rng() * pool.length)];
+    }
+
+    function buildSector(secNum) {
       if (!game) return;
       if (scene) {
         scene.dispose();
         scene = null;
       }
+
       targets = [];
+      movingTraps = [];
+      hazardZones = [];
       pendingFractures = [];
       activeShards = [];
+      portalFrameParts = [];
+      portalOpen = false;
 
-      const cfg = STAGES[stageIdx];
-      stageTimeLeft = cfg.timeLimit;
-      stageElapsed = 0;
+      const seed = secNum * 9973 + 1337;
+      const rng = createRNG(seed);
+      currentBiome = pickBiome(secNum, rng);
+      const biome = currentBiome;
+
+      // Dynamic difficulty scaling
+      const targetCount = Math.min(16, 5 + Math.floor(secNum * 1.4));
+      const baseLimit = Math.max(48, 82 - (secNum - 1) * 3);
+      if (secNum === 1) {
+        sectorTimeLeft = baseLimit;
+      } else {
+        // Carry over remaining time + sector clear bonus, capped reasonably
+        sectorTimeLeft = Math.min(110, Math.max(42, sectorTimeLeft + Math.max(24, 42 - secNum * 1.5)));
+      }
       boostFuel = 1.0;
-      currentSector = 'ALPHA';
+
+      // Configure Post-Processing & Audio
+      const pp = game.renderer.postProcessor;
+      if (pp) {
+        pp.bloom.intensity = biome.bloomIntensity;
+        pp.bloom.threshold = biome.bloomThreshold;
+      }
+      const trackInfo = audioEngine.configureTrack(biome, seed);
+      ui.hudBgm.textContent = `♪ ${trackInfo.bpm} BPM · ${trackInfo.scaleName}`;
 
       const cam = new TW.Camera3D({
-        fov: 64,
+        fov: 65,
         near: 0.3,
-        far: 450,
-        position: new TW.Vector3(0, 8, -95),
-        target: new TW.Vector3(0, 2, -70)
+        far: 480,
+        position: new TW.Vector3(0, 8, -102),
+        target: new TW.Vector3(0, 2, -75)
       });
 
       scene = new TW.Scene3D({
         camera: cam,
-        backgroundColor: cfg.fogColor,
+        backgroundColor: biome.fogColor,
         fog: true,
-        fogColor: cfg.fogColor,
-        fogNear: 55,
-        fogFar: 210
+        fogColor: biome.fogColor,
+        fogNear: biome.fogNear,
+        fogFar: biome.fogFar
       });
 
+      scene.physics.gravity.set(0, biome.gravity, 0);
+
       scene.add(new TW.SkyDome3D({
-        topColor: cfg.skyTop,
-        horizonColor: cfg.skyHorizon,
-        bottomColor: 0x090d16,
-        sunDirection: new TW.Vector3(-0.45, -0.55, -0.5)
+        topColor: biome.skyTop,
+        horizonColor: biome.skyHorizon,
+        bottomColor: 0x060911,
+        sunColor: biome.sunColor,
+        sunDirection: new TW.Vector3(-0.4, -0.55, -0.55)
       }));
 
-      // Lights
-      scene.add(new TW.AmbientLight(0x9ab8e8, 0.45));
-      dirLight = new TW.DirectionalLight(0xfff2dc, 1.35, new TW.Vector3(-0.45, -0.85, -0.4));
+      scene.add(new TW.AmbientLight(biome.ambientColor, 0.48));
+      dirLight = new TW.DirectionalLight(biome.sunColor, 1.35, new TW.Vector3(-0.45, -0.85, -0.4));
       dirLight.shadowOrthoSize = 48;
       dirLight.shadowNear = 2;
-      dirLight.shadowFar = 160;
+      dirLight.shadowFar = 165;
       scene.add(dirLight);
 
-      // Create fresh procedural textures per stage (safe with scene.dispose)
-      const grassTex = TW.Texture3D.createGrid(256, 8, '#1b3a2c', '#296e52', 2);
-      const rockTex = TW.Texture3D.createGrid(256, 8, '#282c38', '#48546b', 2);
-      const snowTex = TW.Texture3D.createGrid(256, 8, '#6585a8', '#a8d5ff', 2);
+      // Procedural Terrain
+      const grassTex = TW.Texture3D.createGrid(256, 8, biome.texBg, biome.texLine, 2);
+      const rockTex = TW.Texture3D.createNoise(128, 1.4);
+      const snowTex = TW.Texture3D.createGrid(256, 4, biome.texBg, biome.texLine, 3);
 
-      // Terrain with central dividing ridge (z = 0) separating Sector Alpha and Sector Beta
+      const phaseA = rng() * Math.PI * 2;
+      const phaseB = rng() * Math.PI * 2;
+      const ns = biome.noiseScale * (0.9 + rng() * 0.25);
+      const mh = biome.maxHeight;
+
       terrain = new TW.Terrain3D({
         width: 240,
         depth: 240,
         segmentsX: 84,
         segmentsZ: 84,
-        maxHeight: cfg.maxHeight,
-        seed: cfg.seed,
-        noiseScale: cfg.noiseScale,
+        maxHeight: mh,
+        seed,
+        noiseScale: ns,
         octaves: 4,
         uvTiling: 24,
-        grassColor: 0x3b6e57,
-        rockColor: 0x4b5366,
-        snowColor: 0x9ecbff,
+        grassColor: biome.grassColor,
+        rockColor: biome.rockColor,
+        snowColor: biome.snowColor,
         heightFn: (wx, wz) => {
-          const n1 = Math.sin(wx * cfg.noiseScale + cfg.seed * 0.1) * Math.cos(wz * cfg.noiseScale * 1.1) * cfg.maxHeight * 0.55;
-          const n2 = Math.sin((wx + wz) * cfg.noiseScale * 2.1 + cfg.seed) * cfg.maxHeight * 0.25;
-          let h = n1 + n2;
-
-          const barrierDist = Math.abs(wz);
-          if (barrierDist < 12) {
-            const ridge = Math.cos((barrierDist / 12) * Math.PI * 0.5);
-            h += ridge * ridge * 19.0;
+          let h = 0;
+          if (biome.terrainMode === 'canyon') {
+            const w1 = Math.sin(wx * ns + phaseA) * mh * 0.65;
+            const w2 = Math.cos(wz * ns * 0.8 + phaseB) * mh * 0.45;
+            const channel = Math.abs(Math.sin(wx * 0.04 + wz * 0.025 + phaseA));
+            h = w1 + w2 + (channel > 0.68 ? (channel - 0.68) * 26 : 0);
+          } else if (biome.terrainMode === 'craters') {
+            h = Math.sin(wx * ns + phaseA) * Math.cos(wz * ns + phaseB) * mh * 0.45;
+            const c1 = Math.hypot(wx - 35, wz + 20);
+            const c2 = Math.hypot(wx + 42, wz - 28);
+            const c3 = Math.hypot(wx - 10, wz - 50);
+            if (c1 < 28) h -= Math.cos((c1 / 28) * Math.PI * 0.5) * 6.5;
+            if (c2 < 32) h -= Math.cos((c2 / 32) * Math.PI * 0.5) * 7.0;
+            if (c3 < 24) h -= Math.cos((c3 / 24) * Math.PI * 0.5) * 5.5;
+          } else if (biome.terrainMode === 'caldera') {
+            const r = Math.hypot(wx, wz);
+            h = Math.sin(wx * ns * 1.2 + phaseA) * Math.cos(wz * ns + phaseB) * mh * 0.55;
+            if (r > 65) h += (r - 65) * 0.22;
+          } else if (biome.terrainMode === 'terraces') {
+            const raw = Math.sin(wx * ns + phaseA) * Math.cos(wz * ns + phaseB) * mh;
+            h = Math.round(raw / 2.2) * 2.2 + Math.sin(wx * 0.08) * 0.7;
+          } else {
+            // ridges / hills
+            h = Math.sin(wx * ns + phaseA) * Math.cos(wz * ns * 1.1 + phaseB) * mh * 0.6 +
+                Math.abs(Math.sin((wx + wz) * ns * 1.6 + phaseA)) * mh * 0.4;
           }
 
-          const padAlpha = Math.hypot(wx - 0, wz - (-24));
-          if (padAlpha < 12) h *= Math.max(0.2, padAlpha / 12);
-          const padBeta = Math.hypot(wx - 0, wz - 24);
-          if (padBeta < 12) h *= Math.max(0.2, padBeta / 12);
-          const spawnPad = Math.hypot(wx - 0, wz - (-78));
-          if (spawnPad < 14) h *= Math.max(0.25, spawnPad / 14);
-
+          // Smooth spawn pad at (0, -86)
+          const spawnDist = Math.hypot(wx, wz + 86);
+          if (spawnDist < 16) {
+            h *= Math.max(0.15, spawnDist / 16);
+          }
           return h;
         }
       });
@@ -811,57 +1326,48 @@
       scene.add(terrain);
       scene.physics.terrain = terrain;
 
-      // Particles & Trails
-      particles = new TW.Particles3D(640, { gravity: -14, drag: 0.96, additive: true });
+      particles = new TW.Particles3D(700, { gravity: biome.gravity * 0.75, drag: 0.96, additive: true });
       scene.add(particles);
 
-      trailLeft = new TW.Trail3D({ maxPoints: 36, width: 0.35, lifeTime: 0.55, color: 0x00e5ff });
-      trailRight = new TW.Trail3D({ maxPoints: 36, width: 0.35, lifeTime: 0.55, color: 0x00e5ff });
+      trailLeft = new TW.Trail3D({ maxPoints: 36, width: 0.36, lifeTime: 0.55, color: biome.portalColor });
+      trailRight = new TW.Trail3D({ maxPoints: 36, width: 0.36, lifeTime: 0.55, color: biome.portalColor });
       scene.add(trailLeft);
       scene.add(trailRight);
 
-      buildVehicle();
-      buildPortals();
-      buildTargets(cfg);
+      buildVehicle(biome);
+      buildTargetsAndObstacles(secNum, targetCount, biome, rng);
+      buildDimensionPortal(biome, rng);
       buildArenaBounds();
 
       game.setScene(scene);
-      resetVehicle('ALPHA');
+      resetVehicle();
       updateHUD();
     }
 
     // =========================================================================
-    // 5. 4WD VEHICLE CONSTRUCTION & SUSPENSION SETUP
+    // 6. 4WD VEHICLE (BIOME-ADAPTIVE PHYSICS)
     // =========================================================================
-    function buildVehicle() {
+    function buildVehicle(biome) {
       const chassisMat = new TW.Material3D({
         baseColor: 0x1e88ff,
         metallic: 0.55,
-        roughness: 0.32,
-        rimColor: 0x45e3ff,
+        roughness: 0.3,
+        rimColor: biome.portalColor,
         rimPower: 3.0
       });
-      const cabinMat = new TW.Material3D({
-        baseColor: 0x141d2e,
-        metallic: 0.3,
-        roughness: 0.25
-      });
+      const cabinMat = new TW.Material3D({ baseColor: 0x141d2e, metallic: 0.3, roughness: 0.25 });
       const bumperMat = new TW.Material3D({
         baseColor: 0xff7b00,
         metallic: 0.45,
         roughness: 0.35,
         emissive: 0x331200
       });
-      const wheelMat = new TW.Material3D({
-        baseColor: 0x191d26,
-        metallic: 0.15,
-        roughness: 0.85
-      });
+      const wheelMat = new TW.Material3D({ baseColor: 0x191d26, metallic: 0.15, roughness: 0.85 });
 
       chassis = new TW.Entity3D(TW.createBox(1.9, 0.65, 3.8), chassisMat, {
         name: 'player_4wd',
         mass: 1350,
-        restitution: 0.2,
+        restitution: 0.22,
         friction: 0.4,
         collider: { type: 'obb', halfExtents: new TW.Vector3(0.95, 0.42, 1.9) }
       });
@@ -894,38 +1400,61 @@
       vehicle = new TW.Vehicle3D(chassis, scene.physics, {
         terrain,
         mass: 1350,
-        maxEngineForce: 52000,
-        maxBrakeForce: 68000,
+        maxEngineForce: 54000,
+        maxBrakeForce: 70000,
         maxSteerAngle: 0.52,
-        lateralFriction: 8.8,
-        rollingResistance: 0.35,
-        angularDamping: 4.2,
+        lateralFriction: biome.lateralFriction,
+        rollingResistance: biome.rollingResistance,
+        angularDamping: 4.0,
         forwardSign: 1
       });
       vehicle.addDefaultFourWheels(1.02, 1.38, -0.14, 0.45, wheelMeshes);
-
+      for (let i = 0; i < vehicle.wheels.length; i++) {
+        vehicle.wheels[i].stiffness = biome.suspStiffness;
+      }
       scene.vehicles = [vehicle];
 
       chassis.onCollision = (other, manifold) => {
-        if (gameState !== 'playing') return;
-        if (other && other.userData && other.userData.isTarget && !other.userData.shattered) {
+        if (gameState !== 'playing' || !other || !other.userData) return;
+
+        if (other.userData.isTarget && !other.userData.shattered) {
+          const speedKmh = Math.abs(vehicle.speedKmh);
+          if (other.userData.armored && !isBoostingNow && speedKmh < 78) {
+            const now = performance.now() * 0.001;
+            if (now - lastBounceTime > 0.45) {
+              lastBounceTime = now;
+              showToast('重装甲ターゲット！SHIFTブーストで高速体当たりせよ！', 1.5);
+              game.audio.playTone(150, 0.14, 'square', 0.25, other.position, 90);
+              scene.camera.shake3D(0.3, 0.18, 25);
+            }
+            return;
+          }
           other.userData.shattered = true;
-          const impactPos = manifold && manifold.point
-            ? manifold.point.clone()
-            : other.position.clone();
+          const impactPos = manifold && manifold.point ? manifold.point.clone() : other.position.clone();
           pendingFractures.push({ entity: other, impactPos });
+        } else if (other.userData.isTrap || other.userData.isHardBarrier) {
+          const now = performance.now() * 0.001;
+          if (now - lastBounceTime > 0.35) {
+            lastBounceTime = now;
+            if (other.userData.isTrap) {
+              sectorTimeLeft = Math.max(0, sectorTimeLeft - 2.0);
+              showToast('トラップ接触！ -2.0s', 1.0);
+            }
+            game.audio.playTone(130, 0.16, 'sawtooth', 0.28, other.position, 70);
+            scene.camera.shake3D(0.45, 0.22, 28);
+          }
         }
       };
     }
 
-    function resetVehicle(sector = currentSector) {
+    function resetVehicle() {
       if (!chassis || !terrain) return;
       const sx = 0;
-      const sz = sector === 'ALPHA' ? -78 : 78;
-      const sy = terrain.getHeightAt(sx, sz) + 2.2;
+      const sz = -86;
+      const sy = terrain.getHeightAt(sx, sz) + 2.4;
 
       chassis.position.set(sx, sy, sz);
-      chassis.rotation.set(0, sector === 'ALPHA' ? 0 : Math.PI, 0);
+      chassis.rotation.set(0, 0, 0);
       chassis.syncQuaternionFromEuler();
       chassis.velocity.set(0, 0, 0);
       chassis.angularVelocity.set(0, 0, 0);
@@ -933,151 +1462,260 @@
 
       trailLeft.clear();
       trailRight.clear();
-      prevPosZ = sz;
 
-      const fwdZ = sector === 'ALPHA' ? 1 : -1;
-      scene.camera.position.set(sx, sy + 4.5, sz - fwdZ * 10.5);
-      scene.camera.target.set(sx, sy + 1.0, sz + fwdZ * 4.0);
+      scene.camera.position.set(sx, sy + 4.8, sz - 11.0);
+      scene.camera.target.set(sx, sy + 1.2, sz + 5.0);
       scene.camera.updateMatrices();
     }
 
     // =========================================================================
-    // 6. SEAMLESS SPATIAL PORTALS (SECTOR ALPHA <-> SECTOR BETA)
+    // 7. TARGETS, ARMORED MONOLITHS, TRAPS & HAZARDS
     // =========================================================================
-    function buildPortals() {
+    function buildTargetsAndObstacles(secNum, count, biome, rng) {
+      const armoredChance = Math.min(0.45, Math.max(0, (secNum - 1) * 0.12));
+
+      for (let i = 0; i < count; i++) {
+        const tx = (rng() - 0.5) * 168;
+        const tz = -62 + rng() * 145;
+        const ty = terrain.getHeightAt(tx, tz);
+
+        const isArmored = rng() < armoredChance;
+        const shapeRoll = rng();
+        let w = 2.6, h = 4.0, d = 2.6;
+        let kind = 'crystal';
+        if (isArmored) {
+          w = 3.8; h = 4.4; d = 2.4;
+          kind = 'armored';
+        } else if (shapeRoll < 0.35) {
+          w = 4.6; h = 3.1; d = 1.4;
+          kind = 'wall';
+        } else if (shapeRoll < 0.7) {
+          w = 2.4; h = 4.6; d = 2.4;
+          kind = 'crystal';
+        } else {
+          w = 3.2; h = 3.8; d = 3.2;
+          kind = 'monolith';
+        }
+
+        const baseCol = isArmored ? 0xb84dff : biome.targetPalette[i % biome.targetPalette.length];
+        const mat = new TW.Material3D({
+          baseColor: baseCol,
+          metallic: isArmored ? 0.75 : 0.25,
+          roughness: isArmored ? 0.22 : 0.16,
+          emissive: isArmored ? 0x3b0d66 : baseCol,
+          rimColor: isArmored ? 0xffd700 : 0xffffff,
+          rimPower: isArmored ? 1.8 : 2.6
+        });
+        if (!isArmored) {
+          // Tone down emissive so baseColor + rim shine nicely under bloom
+          mat.emissive[0] *= 0.28;
+          mat.emissive[1] *= 0.28;
+          mat.emissive[2] *= 0.28;
+        }
+
+        const geom = (kind === 'crystal' && rng() < 0.5)
+          ? TW.createPolyhedron('octahedron', Math.max(w, d) * 0.65, 0)
+          : TW.createBox(w, h, d);
+
+        const ent = new TW.Entity3D(geom, mat, {
+          name: `target_${i}`,
+          isStatic: true,
+          mass: isArmored ? 90 : 45,
+          collider: { type: 'obb', halfExtents: new TW.Vector3(w * 0.5, h * 0.5, d * 0.5) },
+          userData: {
+            isTarget: true,
+            shattered: false,
+            armored: isArmored,
+            kind,
+            color: baseCol
+          }
+        });
+        ent.position.set(tx, ty + h * 0.48, tz);
+        ent.rotation.y = rng() * Math.PI;
+        ent.syncQuaternionFromEuler();
+        ent.updateWorldMatrix(false);
+
+        scene.add(ent);
+        targets.push(ent);
+      }
+
+      // Hard Barriers (unbreakable obstacles that scale with sector)
+      const barrierCount = Math.min(10, 2 + secNum);
+      const barrierMat = new TW.Material3D({
+        baseColor: 0x364154,
+        metallic: 0.85,
+        roughness: 0.25,
+        rimColor: 0x8ca3c7
+      });
+      for (let i = 0; i < barrierCount; i++) {
+        const bx = (rng() - 0.5) * 160;
+        const bz = -50 + rng() * 125;
+        const by = terrain.getHeightAt(bx, bz);
+        const bw = 5.5, bh = 3.2, bd = 1.6;
+        const bar = new TW.Entity3D(TW.createBox(bw, bh, bd), barrierMat, {
+          isStatic: true,
+          restitution: 0.85,
+          collider: { type: 'obb', halfExtents: new TW.Vector3(bw * 0.5, bh * 0.5, bd * 0.5) },
+          userData: { isHardBarrier: true }
+        });
+        bar.position.set(bx, by + bh * 0.45, bz);
+        bar.rotation.y = rng() * Math.PI;
+        bar.syncQuaternionFromEuler();
+        bar.updateWorldMatrix(false);
+        scene.add(bar);
+      }
+
+      // Moving / Rotating Traps (appear from Sector 2+)
+      const trapCount = Math.min(8, Math.max(0, secNum - 1));
+      const trapMat = new TW.Material3D({
+        baseColor: 0xff2244,
+        metallic: 0.5,
+        roughness: 0.2,
+        emissive: 0x660818,
+        rimColor: 0xff8899
+      });
+      for (let i = 0; i < trapCount; i++) {
+        const cx = (rng() - 0.5) * 140;
+        const cz = -45 + rng() * 120;
+        const tw = 3.2, th = 2.4, td = 3.2;
+        const trap = new TW.Entity3D(TW.createBox(tw, th, td), trapMat, {
+          isKinematic: true,
+          useGravity: false,
+          restitution: 0.9,
+          collider: { type: 'obb', halfExtents: new TW.Vector3(tw * 0.5, th * 0.5, td * 0.5) },
+          userData: { isTrap: true }
+        });
+        trap.position.set(cx, terrain.getHeightAt(cx, cz) + th * 0.5, cz);
+        trap.updateWorldMatrix(false);
+        scene.add(trap);
+        movingTraps.push({
+          entity: trap,
+          originX: cx,
+          originZ: cz,
+          ampX: 8 + rng() * 10,
+          speed: 1.4 + rng() * 1.2,
+          phase: rng() * Math.PI * 2
+        });
+      }
+
+      // Danger Hazard Zones (appear from Sector 2+, more in Lava/Asteroid)
+      const hazardCount = Math.min(6, (biome.id === 'lava' ? 3 : 0) + Math.floor(secNum * 0.75));
+      const hazMat = new TW.Material3D({
+        baseColor: 0xff3300,
+        emissive: 0xaa2200,
+        unlit: true,
+        opacity: 0.68,
+        transparent: true
+      });
+      for (let i = 0; i < hazardCount; i++) {
+        const hx = (rng() - 0.5) * 150;
+        const hz = -48 + rng() * 120;
+        const hy = terrain.getHeightAt(hx, hz) + 0.18;
+        const radius = 6.5 + rng() * 2.5;
+        const pad = new TW.Entity3D(TW.createCylinder(radius, radius, 0.3, 20, 1), hazMat, { isStatic: true });
+        pad.position.set(hx, hy, hz);
+        pad.updateWorldMatrix(false);
+        scene.add(pad);
+        hazardZones.push({ x: hx, z: hz, radius });
+      }
+    }
+
+    // =========================================================================
+    // 8. DYNAMIC DIMENSION PORTAL (OPENS AFTER ALL TARGETS SHATTERED)
+    // =========================================================================
+    function buildDimensionPortal(biome, rng) {
       portalSystem = new TW.PortalSystem3D();
-      portalSystem.teleportCooldown = 0.45;
+      portalSystem.teleportCooldown = 0.6;
       scene.portalSystem = portalSystem;
 
-      const pyA = terrain.getHeightAt(0, -24) + 2.4;
-      const pyB = terrain.getHeightAt(0, 24) + 2.4;
+      // Place portal in far area / high ground
+      const px = (rng() - 0.5) * 60;
+      const pz = 88 + rng() * 16;
+      const py = terrain.getHeightAt(px, pz) + 2.6;
 
-      portalAlpha = new TW.Portal3D({
-        name: 'portal_alpha',
-        width: 6.8,
-        height: 4.8,
-        color: 0x00e5ff,
+      exitPortal = new TW.Portal3D({
+        name: 'dimension_exit_portal',
+        width: 7.5,
+        height: 5.2,
+        color: biome.portalColor,
         resolution: 512
       });
-      portalAlpha.position.set(0, pyA, -24);
-      portalAlpha.rotation.set(0, Math.PI, 0);
-      portalAlpha.syncQuaternionFromEuler();
-      portalAlpha.updateWorldMatrix(false);
+      exitPortal.position.set(px, py, pz);
+      exitPortal.rotation.set(0, Math.PI, 0);
+      exitPortal.syncQuaternionFromEuler();
+      exitPortal.updateWorldMatrix(false);
+      exitPortal.visible = false; // Hidden until all targets shattered
 
-      portalBeta = new TW.Portal3D({
-        name: 'portal_beta',
-        width: 6.8,
-        height: 4.8,
-        color: 0xff8800,
-        resolution: 512
+      // Remote preview pocket at y = 160 so Portal3D renders a live dimensional vista inside the gate
+      previewPortal = new TW.Portal3D({
+        name: 'dimension_preview_anchor',
+        width: 7.5,
+        height: 5.2,
+        color: biome.portalColor,
+        resolution: 256
       });
-      portalBeta.position.set(0, pyB, 24);
-      portalBeta.rotation.set(0, 0, 0);
-      portalBeta.syncQuaternionFromEuler();
-      portalBeta.updateWorldMatrix(false);
+      previewPortal.position.set(0, 160, 0);
+      previewPortal.updateWorldMatrix(false);
 
-      portalSystem.linkPortals(portalAlpha, portalBeta);
-      scene.add(portalAlpha);
-      scene.add(portalBeta);
+      const previewOrbMat = new TW.Material3D({
+        baseColor: biome.portalColor,
+        emissive: biome.portalColor,
+        rimColor: 0xffffff
+      });
+      for (let k = 0; k < 5; k++) {
+        const orb = new TW.Entity3D(TW.createPolyhedron('icosahedron', 1.4, 0), previewOrbMat, { isStatic: true });
+        orb.position.set((k - 2) * 3.5, 160 + Math.sin(k) * 2.0, -8 - k * 2.5);
+        orb.updateWorldMatrix(false);
+        scene.add(orb);
+      }
 
-      buildPortalFrame(0, pyA, -24, 0x00e5ff);
-      buildPortalFrame(0, pyB, 24, 0xff8800);
+      portalSystem.linkPortals(exitPortal, previewPortal);
+      scene.add(exitPortal);
+      scene.add(previewPortal);
 
-      scene.add(new TW.PointLight(0x00e5ff, 3.0, new TW.Vector3(0, pyA + 1.5, -24), 22));
-      scene.add(new TW.PointLight(0xff8800, 3.0, new TW.Vector3(0, pyB + 1.5, 24), 22));
-    }
-
-    function buildPortalFrame(x, y, z, color) {
+      // Gate Frame (initially dim, glows brightly when unlocked)
       const frameMat = new TW.Material3D({
-        baseColor: 0x1c2536,
+        baseColor: 0x1e283b,
         metallic: 0.7,
         roughness: 0.25,
-        emissive: color,
-        rimColor: color
+        emissive: 0x08101c,
+        rimColor: biome.portalColor
       });
-      const pillarGeom = TW.createBox(0.6, 5.2, 0.8);
-      const topGeom = TW.createBox(8.0, 0.65, 0.9);
+      const pillarGeom = TW.createBox(0.65, 5.6, 0.85);
+      const topGeom = TW.createBox(8.8, 0.7, 0.95);
 
-      const leftPillar = new TW.Entity3D(pillarGeom, frameMat, { isStatic: true });
-      leftPillar.position.set(x - 3.7, y, z);
-      scene.add(leftPillar);
+      const pL = new TW.Entity3D(pillarGeom, frameMat, { isStatic: true });
+      pL.position.set(px - 4.05, py, pz);
+      const pR = new TW.Entity3D(pillarGeom, frameMat, { isStatic: true });
+      pR.position.set(px + 4.05, py, pz);
+      const pT = new TW.Entity3D(topGeom, frameMat, { isStatic: true });
+      pT.position.set(px, py + 2.9, pz);
 
-      const rightPillar = new TW.Entity3D(pillarGeom, frameMat, { isStatic: true });
-      rightPillar.position.set(x + 3.7, y, z);
-      scene.add(rightPillar);
+      scene.add(pL);
+      scene.add(pR);
+      scene.add(pT);
+      portalFrameParts = [pL, pR, pT];
 
-      const topBar = new TW.Entity3D(topGeom, frameMat, { isStatic: true });
-      topBar.position.set(x, y + 2.7, z);
-      scene.add(topBar);
+      portalLight = new TW.PointLight(biome.portalColor, 0.5, new TW.Vector3(px, py + 1.5, pz), 28);
+      scene.add(portalLight);
     }
 
-    // =========================================================================
-    // 7. VORONOI DESTRUCTIBLE TARGETS (CRYSTALS & WALLS)
-    // =========================================================================
-    function buildTargets(cfg) {
-      const crystalMat = new TW.Material3D({
-        baseColor: 0x00f0ff,
-        metallic: 0.25,
-        roughness: 0.15,
-        emissive: 0x084866,
-        rimColor: 0x9bf6ff,
-        rimPower: 2.2
-      });
-      const wallMat = new TW.Material3D({
-        baseColor: 0xff6a2b,
-        metallic: 0.3,
-        roughness: 0.35,
-        emissive: 0x4a1500,
-        rimColor: 0xffbd73,
-        rimPower: 2.5
-      });
-
-      const spawnInSector = (count, zMin, zMax, isBeta) => {
-        for (let i = 0; i < count; i++) {
-          const angle = (i / count) * Math.PI * 1.4 - Math.PI * 0.7;
-          const radius = 26 + (i % 3) * 14;
-          const tx = Math.max(-85, Math.min(85, Math.sin(angle) * radius * 1.35 + (i % 2 === 0 ? -8 : 8)));
-          const tz = zMin + ((i + 0.5) / count) * (zMax - zMin);
-          const ty = terrain.getHeightAt(tx, tz);
-
-          const isWall = i % 2 === 1;
-          const w = isWall ? 4.4 : 2.5;
-          const h = isWall ? 3.2 : 4.0;
-          const d = isWall ? 1.4 : 2.5;
-
-          const geom = TW.createBox(w, h, d);
-          const mat = (isBeta ? wallMat : crystalMat).clone();
-          if (isBeta && !isWall) {
-            mat.setColor(0xffaa00);
-            mat.setEmissive(0x552200);
-          } else if (!isBeta && isWall) {
-            mat.setColor(0x38d9a9);
-            mat.setEmissive(0x0b4a38);
-          }
-
-          const ent = new TW.Entity3D(geom, mat, {
-            name: `target_${isBeta ? 'B' : 'A'}_${i}`,
-            isStatic: true,
-            mass: 45,
-            collider: { type: 'obb', halfExtents: new TW.Vector3(w * 0.5, h * 0.5, d * 0.5) },
-            userData: { isTarget: true, shattered: false, sector: isBeta ? 'BETA' : 'ALPHA' }
-          });
-          ent.position.set(tx, ty + h * 0.48, tz);
-          ent.rotation.y = (i * 0.75) % Math.PI;
-          ent.syncQuaternionFromEuler();
-          ent.updateWorldMatrix(false);
-
-          scene.add(ent);
-          targets.push(ent);
-        }
-      };
-
-      spawnInSector(cfg.alphaTargets, -92, -38, false);
-      spawnInSector(cfg.betaTargets, 38, 92, true);
+    function activateDimensionPortal() {
+      if (portalOpen) return;
+      portalOpen = true;
+      exitPortal.visible = true;
+      portalLight.intensity = 4.2;
+      for (let i = 0; i < portalFrameParts.length; i++) {
+        portalFrameParts[i].material.setEmissive(currentBiome.portalColor);
+      }
+      particles.emitBurst(50, exitPortal.position, 16, 1.0, 22, currentBiome.portalColor);
+      game.audio.playTone(523.25, 0.18, 'triangle', 0.25);
+      setTimeout(() => game.audio.playTone(783.99, 0.35, 'triangle', 0.28), 130);
+      showToast('全ターゲット破壊！次元の空間ポータルが開いた — 突入せよ！', 3.2);
     }
 
     function buildArenaBounds() {
-      const wallMat = new TW.Material3D({ baseColor: 0x1b2436, roughness: 0.9, castShadow: false });
+      const wallMat = new TW.Material3D({ baseColor: 0x161f30, roughness: 0.9, castShadow: false });
       const specs = [
         { x: 0, z: -120, w: 240, d: 4 },
         { x: 0, z: 120, w: 240, d: 4 },
@@ -1086,9 +1724,9 @@
       ];
       for (let i = 0; i < specs.length; i++) {
         const s = specs[i];
-        const b = new TW.Entity3D(TW.createBox(s.w, 16, s.d), wallMat, {
+        const b = new TW.Entity3D(TW.createBox(s.w, 18, s.d), wallMat, {
           isStatic: true,
-          collider: { type: 'aabb', halfExtents: new TW.Vector3(s.w * 0.5, 8, s.d * 0.5) }
+          collider: { type: 'aabb', halfExtents: new TW.Vector3(s.w * 0.5, 9, s.d * 0.5) }
         });
         b.position.set(s.x, 4, s.z);
         b.updateWorldMatrix(false);
@@ -1097,7 +1735,7 @@
     }
 
     // =========================================================================
-    // 8. VORONOI SHATTER PROCESSING & HUD / RADAR UPDATES
+    // 9. VORONOI SHATTER, PORTAL TRANSITION & HUD
     // =========================================================================
     function processPendingFractures() {
       if (pendingFractures.length === 0) return;
@@ -1107,37 +1745,33 @@
         const target = job.entity;
 
         const shards = TW.Fracture3D.shatter(scene, target, job.impactPos, {
-          cellCount: 11,
-          explosionForce: 15.0,
-          angularSpeed: 9.0,
-          biasToImpact: 0.7,
+          cellCount: target.userData.armored ? 14 : 10,
+          explosionForce: 15.5,
+          angularSpeed: 9.5,
+          biasToImpact: 0.72,
           removeOriginal: true
         });
 
         for (let i = 0; i < shards.length; i++) {
           shards[i].velocity.addScaledVector(chassis.velocity, 0.35);
-          activeShards.push({ entity: shards[i], life: 3.4 });
+          activeShards.push({ entity: shards[i], life: 3.2 });
         }
 
-        particles.emitBurst(36, job.impactPos, 14, 0.75, 18, target.userData.sector === 'BETA' ? 0xffaa33 : 0x44f0ff);
-        scene.camera.shake3D(0.55, 0.32, 32);
-        game.audio.playNoise(0.28, 2600, 0.35, job.impactPos);
-        game.audio.playTone(320, 0.22, 'triangle', 0.28, job.impactPos, 95);
+        particles.emitBurst(38, job.impactPos, 15, 0.75, 19, target.userData.color);
+        scene.camera.shake3D(0.58, 0.32, 32);
+        audioEngine.playShatterSE(target.userData.kind === 'crystal' ? 'crystal' : 'rock', job.impactPos);
 
         totalShattered++;
-        const remaining = countRemainingTargets();
-        if (remaining > 0) {
-          const alphaLeft = targets.filter(t => !t.userData.shattered && t.userData.sector === 'ALPHA').length;
-          const betaLeft = targets.filter(t => !t.userData.shattered && t.userData.sector === 'BETA').length;
-          if (currentSector === 'ALPHA' && alphaLeft === 0 && betaLeft > 0) {
-            showToast('SECTOR ALPHA 制圧！空間ポータルへ突入せよ！', 2.6);
-          } else if (currentSector === 'BETA' && betaLeft === 0 && alphaLeft > 0) {
-            showToast('SECTOR BETA 制圧！ポータルで ALPHA へ戻れ！', 2.6);
-          } else {
-            showToast(`VORONOI SHATTER! 残り ${remaining} 個`, 1.1);
-          }
+        const timeBonus = target.userData.armored
+          ? Math.max(3.5, 6.5 - sectorNumber * 0.25)
+          : Math.max(2.0, 4.5 - sectorNumber * 0.2);
+        sectorTimeLeft += timeBonus;
+
+        const rem = countRemainingTargets();
+        if (rem > 0) {
+          showToast(`SHATTER! +${timeBonus.toFixed(1)}s (残り ${rem} 個)`, 1.25);
         } else {
-          completeStage();
+          activateDimensionPortal();
         }
       }
     }
@@ -1154,9 +1788,8 @@
       for (let i = activeShards.length - 1; i >= 0; i--) {
         const s = activeShards[i];
         s.life -= dt;
-        if (s.life < 0.6) {
-          const k = Math.max(0.01, s.life / 0.6);
-          s.entity.scale.setScalar(k);
+        if (s.life < 0.55) {
+          s.entity.scale.setScalar(Math.max(0.01, s.life / 0.55));
         }
         if (s.life <= 0) {
           scene.remove(s.entity);
@@ -1169,28 +1802,32 @@
 
     function updateHUD() {
       const rem = countRemainingTargets();
-      ui.hudStage.textContent = `STAGE ${currentStageIdx + 1} / ${STAGES.length}`;
-      ui.hudTargets.innerHTML = `${rem} <span>/ ${targets.length}</span>`;
-      ui.hudTimeLeft.textContent = formatTime(stageTimeLeft);
-      ui.hudElapsed.textContent = formatTime(stageElapsed);
+      ui.hudSector.textContent = `SECTOR ${String(sectorNumber).padStart(2, '0')}`;
+      ui.hudBiome.textContent = currentBiome.name;
+      ui.hudGravity.textContent = currentBiome.gravity.toFixed(1);
+      ui.hudSurface.textContent = currentBiome.surfaceLabel;
 
-      if (stageTimeLeft <= 15 && gameState === 'playing') {
+      if (portalOpen) {
+        ui.hudGoalLabel.textContent = '目標';
+        ui.hudTargets.innerHTML = 'PORTAL OPEN <span>▶ 突入せよ</span>';
+      } else {
+        ui.hudGoalLabel.textContent = '残りターゲット';
+        ui.hudTargets.innerHTML = `${rem} <span>/ ${targets.length}</span>`;
+      }
+
+      ui.hudTimeLeft.textContent = formatTime(sectorTimeLeft);
+      ui.hudElapsed.textContent = formatTime(totalElapsed);
+      ui.hudTotalShatter.textContent = totalShattered;
+
+      if (sectorTimeLeft <= 15 && gameState === 'playing') {
         ui.hudTimeLeft.classList.add('warning');
       } else {
         ui.hudTimeLeft.classList.remove('warning');
       }
 
-      if (currentSector === 'BETA') {
-        ui.hudSector.textContent = 'SECTOR BETA';
-        ui.hudSector.classList.add('beta');
-      } else {
-        ui.hudSector.textContent = 'SECTOR ALPHA';
-        ui.hudSector.classList.remove('beta');
-      }
-
       const spd = vehicle ? Math.round(Math.abs(vehicle.speedKmh)) : 0;
       ui.hudSpeed.textContent = spd;
-      const ratio = Math.min(1, spd / 150);
+      const ratio = Math.min(1, spd / 160);
       ui.speedArc.setAttribute('stroke-dasharray', `${(ratio * 188.5).toFixed(1)} 251.3`);
       ui.speedArc.style.stroke = ratio > 0.72 ? '#ff8800' : '#00e5ff';
       ui.hudBoost.style.width = `${Math.round(boostFuel * 100)}%`;
@@ -1212,37 +1849,41 @@
       radarCtx.lineTo(w * 0.5, h);
       radarCtx.stroke();
 
-      radarCtx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      radarCtx.fillRect(0, h * 0.5 - 3, w, 6);
-
       const toRadar = (wx, wz) => ({
         x: ((wx + 120) / 240) * w,
         y: ((wz + 120) / 240) * h
       });
 
-      if (portalAlpha) {
-        const pA = toRadar(portalAlpha.position.x, portalAlpha.position.z);
-        radarCtx.fillStyle = '#00e5ff';
+      // Hazard zones
+      for (let i = 0; i < hazardZones.length; i++) {
+        const hz = hazardZones[i];
+        const pt = toRadar(hz.x, hz.z);
+        radarCtx.fillStyle = 'rgba(255, 50, 20, 0.32)';
         radarCtx.beginPath();
-        radarCtx.arc(pA.x, pA.y, 4.5, 0, Math.PI * 2);
-        radarCtx.fill();
-      }
-      if (portalBeta) {
-        const pB = toRadar(portalBeta.position.x, portalBeta.position.z);
-        radarCtx.fillStyle = '#ff8800';
-        radarCtx.beginPath();
-        radarCtx.arc(pB.x, pB.y, 4.5, 0, Math.PI * 2);
+        radarCtx.arc(pt.x, pt.y, (hz.radius / 240) * w, 0, Math.PI * 2);
         radarCtx.fill();
       }
 
+      // Targets
       for (let i = 0; i < targets.length; i++) {
         const t = targets[i];
         if (t.userData.shattered) continue;
         const pt = toRadar(t.position.x, t.position.z);
-        radarCtx.fillStyle = t.userData.sector === 'BETA' ? '#ffaa44' : '#56ff9f';
+        radarCtx.fillStyle = t.userData.armored ? '#d466ff' : '#56ff9f';
         radarCtx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
       }
 
+      // Dimension Portal
+      if (exitPortal) {
+        const pp = toRadar(exitPortal.position.x, exitPortal.position.z);
+        radarCtx.strokeStyle = portalOpen ? '#00ffff' : 'rgba(255,255,255,0.3)';
+        radarCtx.lineWidth = 2;
+        radarCtx.beginPath();
+        radarCtx.arc(pp.x, pp.y, portalOpen ? 6.5 : 4.5, 0, Math.PI * 2);
+        radarCtx.stroke();
+      }
+
+      // Player
       if (chassis) {
         const pl = toRadar(chassis.position.x, chassis.position.z);
         radarCtx.fillStyle = '#ffffff';
@@ -1252,55 +1893,42 @@
       }
     }
 
-    // =========================================================================
-    // 9. GAME FLOW (START, STAGE CLEAR, GAME OVER)
-    // =========================================================================
-    function openModal(mode) {
+    function openGameOverModal() {
+      gameState = 'gameover';
+      audioEngine.updateVehicleSound(0, false, false);
       ui.overlay.classList.remove('hidden');
       document.body.classList.add('modal-open');
-      if (mode === 'menu') {
-        ui.modalTitle.textContent = 'HYPER SHATTER 4WD';
-        ui.modalDesc.textContent = '起伏に富んだ3Dフィールドを4WDバギーで駆け抜け、ボロノイ構造体（クリスタル＆ウォール）を体当たりで粉砕せよ！';
-        ui.modalFeatures.style.display = 'block';
-        ui.resultStats.style.display = 'none';
-        ui.btnStart.textContent = 'START DRIVE';
-      } else if (mode === 'clear') {
-        const hasNext = currentStageIdx + 1 < STAGES.length;
-        ui.modalTitle.textContent = hasNext ? 'STAGE CLEAR!' : 'ALL STAGES COMPLETE!';
-        ui.modalDesc.textContent = hasNext
-          ? `${STAGES[currentStageIdx].name} を制覇！次のステージへ進みます。`
-          : `全ステージのボロノイ構造体を完全粉砕！トータルタイム ${formatTime(totalElapsed)}`;
-        ui.modalFeatures.style.display = 'none';
-        ui.resultStats.style.display = 'grid';
-        ui.statTime.textContent = formatTime(stageElapsed);
-        ui.statShatter.textContent = totalShattered;
-        ui.btnStart.textContent = hasNext ? 'NEXT STAGE' : 'PLAY AGAIN';
-      } else if (mode === 'gameover') {
-        ui.modalTitle.textContent = 'TIME UP!';
-        ui.modalDesc.textContent = '制限時間内にすべてのターゲットを破壊できませんでした。もう一度挑戦しよう！';
-        ui.modalFeatures.style.display = 'none';
-        ui.resultStats.style.display = 'grid';
-        ui.statTime.textContent = formatTime(stageElapsed);
-        ui.statShatter.textContent = totalShattered;
-        ui.btnStart.textContent = 'RETRY STAGE';
-      }
-    }
-
-    function completeStage() {
-      gameState = 'clear';
-      totalElapsed += stageElapsed;
-      game.audio.playTone(523.25, 0.16, 'triangle', 0.25);
-      setTimeout(() => game.audio.playTone(659.25, 0.16, 'triangle', 0.25), 110);
-      setTimeout(() => game.audio.playTone(783.99, 0.35, 'triangle', 0.3), 220);
-      openModal('clear');
+      ui.modalTitle.textContent = 'DIMENSION TIME UP!';
+      ui.modalDesc.textContent = `SECTOR ${String(sectorNumber).padStart(2, '0')}（${currentBiome.name}）でタイムアップ！`;
+      ui.modalFeatures.style.display = 'none';
+      ui.resultStats.style.display = 'grid';
+      ui.statSector.textContent = sectorNumber;
+      ui.statShatter.textContent = totalShattered;
+      ui.btnStart.textContent = 'RETRY FROM SECTOR 1';
     }
 
     // =========================================================================
     // 10. MAIN FIXED & RENDER UPDATE LOOP
     // =========================================================================
     if (game) {
+      let elapsedSim = 0;
+      let hazardCooldown = 0;
+
       game.on('fixedUpdate', (dt) => {
         if (!scene || !vehicle || !chassis) return;
+        elapsedSim += dt;
+        if (hazardCooldown > 0) hazardCooldown -= dt;
+
+        // Animate moving traps
+        for (let i = 0; i < movingTraps.length; i++) {
+          const tr = movingTraps[i];
+          const nx = tr.originX + Math.sin(elapsedSim * tr.speed + tr.phase) * tr.ampX;
+          const nz = tr.originZ;
+          tr.entity.position.set(nx, terrain.getHeightAt(nx, nz) + 1.25, nz);
+          tr.entity.rotation.y += dt * 2.8;
+          tr.entity.syncQuaternionFromEuler();
+          tr.entity.updateWorldMatrix(false);
+        }
 
         if (gameState === 'playing') {
           const input = game.input;
@@ -1316,22 +1944,23 @@
           const brake = input.isKeyDown('Space') ? 1 : 0;
 
           const wantBoost = (input.isKeyDown('ShiftLeft') || input.isKeyDown('ShiftRight')) && throttle > 0;
-          let boosting = false;
+          isBoostingNow = false;
           if (wantBoost && boostFuel > 0.02) {
-            boosting = true;
-            throttle *= 1.65;
-            boostFuel = Math.max(0, boostFuel - dt * 0.38);
+            isBoostingNow = true;
+            throttle *= 1.68;
+            boostFuel = Math.max(0, boostFuel - dt * 0.36);
           } else {
-            boostFuel = Math.min(1, boostFuel + dt * 0.16);
+            boostFuel = Math.min(1, boostFuel + dt * 0.18);
           }
 
           vehicle.setControls(throttle, steer, brake);
 
           if (input.isKeyPressed('KeyR')) {
-            resetVehicle(currentSector);
+            resetVehicle();
             showToast('VEHICLE RESET', 1.0);
           }
 
+          // Upright stabilization
           const e = chassis.worldMatrix.elements;
           if (e[5] < 0.25) {
             chassis.angularVelocity.x *= 0.8;
@@ -1341,15 +1970,23 @@
             chassis.syncQuaternionFromEuler();
           }
 
-          const nowZ = chassis.position.z;
-          if ((prevPosZ < 0 && nowZ >= 0) || (prevPosZ >= 0 && nowZ < 0)) {
-            currentSector = nowZ >= 0 ? 'BETA' : 'ALPHA';
-            showToast(`SPACE WARP -> SECTOR ${currentSector}`, 1.6);
-            particles.emitBurst(30, chassis.position, 12, 0.6, 16, currentSector === 'BETA' ? 0xff8800 : 0x00e5ff);
-            game.audio.playTone(260, 0.3, 'sine', 0.28, null, 780);
+          // Hazard zone check
+          if (hazardCooldown <= 0) {
+            for (let i = 0; i < hazardZones.length; i++) {
+              const hz = hazardZones[i];
+              const d = Math.hypot(chassis.position.x - hz.x, chassis.position.z - hz.z);
+              if (d < hz.radius) {
+                hazardCooldown = 1.6;
+                sectorTimeLeft = Math.max(0, sectorTimeLeft - 3.5);
+                showToast('DANGER ZONE! -3.5s 強制復帰', 1.5);
+                game.audio.playNoise(0.3, 900, 0.35);
+                resetVehicle();
+                break;
+              }
+            }
           }
-          prevPosZ = nowZ;
 
+          // Trails & Engine Audio
           const speedAbs = Math.abs(vehicle.speedKmh) / 3.6;
           if (speedAbs > 5.0) {
             _vA.set(e[0], e[1], e[2]).normalize();
@@ -1362,19 +1999,29 @@
             _trailPos.y -= 0.25;
             trailRight.addPoint(_trailPos);
           }
-          updateEngineAudio(speedAbs, boosting);
+          audioEngine.updateVehicleSound(speedAbs, isBoostingNow, true);
 
-          stageElapsed += dt;
-          stageTimeLeft -= dt;
-          if (stageTimeLeft <= 0) {
-            stageTimeLeft = 0;
-            gameState = 'gameover';
-            updateEngineAudio(0, false);
-            openModal('gameover');
+          // Check Dimension Portal entry when open
+          if (portalOpen && exitPortal) {
+            const distPortal = chassis.position.distanceTo(exitPortal.position);
+            if (distPortal < 5.0) {
+              sectorNumber++;
+              game.audio.playTone(320, 0.35, 'sine', 0.32, null, 960);
+              buildSector(sectorNumber);
+              showToast(`DIMENSION WARP -> SECTOR ${String(sectorNumber).padStart(2, '0')}: ${currentBiome.name}`, 2.6);
+              return;
+            }
+          }
+
+          totalElapsed += dt;
+          sectorTimeLeft -= dt;
+          if (sectorTimeLeft <= 0) {
+            sectorTimeLeft = 0;
+            openGameOverModal();
           }
         } else {
           vehicle.setControls(0, 0, 0.8);
-          updateEngineAudio(0, false);
+          audioEngine.updateVehicleSound(0, false, false);
         }
 
         processPendingFractures();
@@ -1384,14 +2031,15 @@
           dirLight.shadowTarget.copy(chassis.position);
         }
 
+        // Smooth Chase Camera
         const ce = chassis.worldMatrix.elements;
         _vA.set(ce[8], ce[9], ce[10]).normalize();
-        _camDesiredPos.copy(chassis.position).addScaledVector(_vA, -10.5);
+        _camDesiredPos.copy(chassis.position).addScaledVector(_vA, -10.8);
         _camDesiredPos.y = Math.max(
-          terrain.getHeightAt(_camDesiredPos.x, _camDesiredPos.z) + 2.2,
-          chassis.position.y + 4.4
+          terrain.getHeightAt(_camDesiredPos.x, _camDesiredPos.z) + 2.3,
+          chassis.position.y + 4.5
         );
-        _camDesiredTarget.copy(chassis.position).addScaledVector(_vA, 5.0);
+        _camDesiredTarget.copy(chassis.position).addScaledVector(_vA, 5.2);
         _camDesiredTarget.y += 1.2;
 
         const camLerp = 1 - Math.exp(-dt * 8.5);
@@ -1409,8 +2057,7 @@
       });
 
       try {
-        buildStage(0);
-        openModal('menu');
+        buildSector(1);
         game.start();
       } catch (err) {
         initError = err;
