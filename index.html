@@ -2,39 +2,68 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>HYPER SHATTER 4WD — Infinite Dimension Drive</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       background: #060911;
       font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Apple SD Gothic Neo", "Malgun Gothic", "Microsoft YaHei", sans-serif;
       color: #eef4ff;
       user-select: none;
       -webkit-user-select: none;
+      touch-action: none;
     }
     #game-canvas {
       display: block;
       width: 100vw;
       height: 100vh;
       outline: none;
+      touch-action: none;
     }
     body.modal-open #game-canvas {
       pointer-events: none;
     }
 
+    /* Portrait Landscape-Recommendation Banner */
+    #landscape-hint {
+      display: none;
+      position: fixed;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(15, 25, 45, 0.86);
+      border: 1px solid rgba(255, 196, 80, 0.55);
+      color: #ffd88a;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+    @media (orientation: portrait) and (max-width: 900px) {
+      #landscape-hint {
+        display: block;
+      }
+    }
+
     /* Always-on Language Switcher (Top-Right, above modal & HUD) */
     #lang-bar {
       position: fixed;
-      top: 14px;
-      right: 20px;
+      top: 12px;
+      right: 16px;
       z-index: 45;
       display: flex;
       align-items: center;
@@ -45,6 +74,7 @@
       padding: 3px 5px;
       backdrop-filter: blur(8px);
       pointer-events: auto;
+      touch-action: manipulation;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
     }
     .lang-btn {
@@ -83,26 +113,26 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 16px 20px;
+      padding: 14px 18px;
       z-index: 10;
     }
     .hud-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 14px;
+      gap: 12px;
     }
     .hud-top-right {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      margin-top: 34px; /* space for #lang-bar */
+      margin-top: 34px;
     }
     .hud-card {
       background: rgba(8, 14, 26, 0.74);
       border: 1px solid rgba(90, 200, 255, 0.35);
       border-radius: 10px;
-      padding: 10px 15px;
+      padding: 9px 14px;
       backdrop-filter: blur(8px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
@@ -131,7 +161,7 @@
     .target-row {
       display: flex;
       align-items: baseline;
-      gap: 10px;
+      gap: 8px;
     }
     .target-label {
       font-size: 12px;
@@ -139,22 +169,22 @@
       font-weight: 600;
     }
     .target-value {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
       text-shadow: 0 0 12px rgba(92, 214, 255, 0.45);
     }
     .target-value span {
-      font-size: 14px;
+      font-size: 13px;
       color: #7d96ba;
       font-weight: 600;
     }
     .meta-strip {
-      margin-top: 6px;
+      margin-top: 5px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       font-size: 11px;
       color: #b7cde8;
     }
@@ -171,10 +201,10 @@
 
     .timer-box {
       text-align: center;
-      min-width: 196px;
+      min-width: 184px;
     }
     .timer-limit {
-      font-size: 32px;
+      font-size: 30px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
@@ -216,7 +246,7 @@
       margin: 0 2px;
     }
     .bgm-badge {
-      margin-top: 6px;
+      margin-top: 4px;
       font-size: 11px;
       color: #ffd37a;
       font-weight: 700;
@@ -226,7 +256,7 @@
     /* Center Toast */
     #toast-area {
       position: fixed;
-      top: 128px;
+      top: 124px;
       left: 50%;
       transform: translateX(-50%);
       pointer-events: none;
@@ -236,12 +266,12 @@
     }
     .toast-msg {
       display: inline-block;
-      padding: 8px 22px;
+      padding: 7px 20px;
       border-radius: 999px;
       background: rgba(10, 20, 38, 0.88);
       border: 1px solid rgba(0, 229, 255, 0.65);
       color: #e6fbff;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       letter-spacing: 0.06em;
       box-shadow: 0 0 24px rgba(0, 229, 255, 0.35);
@@ -259,16 +289,18 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
+      gap: 12px;
     }
     .mini-radar {
-      width: 154px;
-      height: 154px;
+      width: 146px;
+      height: 146px;
       border-radius: 12px;
       background: rgba(8, 14, 26, 0.78);
       border: 1px solid rgba(90, 200, 255, 0.35);
       position: relative;
       overflow: hidden;
       backdrop-filter: blur(8px);
+      flex-shrink: 0;
     }
     #radar-canvas {
       width: 100%;
@@ -278,18 +310,18 @@
     .speed-card {
       display: flex;
       align-items: center;
-      gap: 16px;
-      padding: 12px 20px;
-      min-width: 255px;
+      gap: 14px;
+      padding: 10px 18px;
+      min-width: 240px;
     }
     .speed-gauge {
       position: relative;
-      width: 84px;
-      height: 84px;
+      width: 78px;
+      height: 78px;
     }
     .speed-gauge svg {
-      width: 84px;
-      height: 84px;
+      width: 78px;
+      height: 78px;
       transform: rotate(135deg);
     }
     .speed-bg {
@@ -310,22 +342,22 @@
       flex-direction: column;
     }
     .speed-num {
-      font-size: 40px;
+      font-size: 36px;
       font-weight: 900;
       line-height: 1;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
     }
     .speed-unit {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: #6bcfff;
       letter-spacing: 0.12em;
       margin-top: 2px;
     }
     .boost-bar-wrap {
-      margin-top: 8px;
-      width: 130px;
+      margin-top: 7px;
+      width: 122px;
       height: 7px;
       background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
@@ -336,6 +368,185 @@
       width: 100%;
       background: linear-gradient(90deg, #00d2ff, #ff8800);
       transition: width 0.06s linear;
+    }
+
+    /* =====================================================================
+       TOUCH RACING PAD (Visible ONLY on Touch Devices)
+       ===================================================================== */
+    #touch-controls {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+    body.is-touch #touch-controls {
+      display: block;
+    }
+    /* On touch devices: hide keyboard legend, move speedometer to bottom-center so pads never overlap */
+    body.is-touch .controls-card {
+      display: none;
+    }
+    body.is-touch .hud-bottom {
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: 4px;
+    }
+    body.is-touch .mini-radar {
+      position: fixed;
+      top: 52px;
+      right: 14px;
+      width: 96px;
+      height: 96px;
+    }
+    body.is-touch .speed-card {
+      min-width: 185px;
+      padding: 8px 14px;
+      gap: 10px;
+    }
+    body.is-touch .speed-gauge {
+      width: 58px;
+      height: 58px;
+    }
+    body.is-touch .speed-gauge svg {
+      width: 58px;
+      height: 58px;
+    }
+    body.is-touch .speed-num {
+      font-size: 28px;
+    }
+    body.is-touch .boost-bar-wrap {
+      width: 96px;
+    }
+
+    /* Left-Bottom Virtual Steering Wheel / Pad */
+    .steer-pad {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      width: 168px;
+      height: 82px;
+      border-radius: 18px;
+      background: rgba(8, 16, 30, 0.72);
+      border: 2px solid rgba(90, 200, 255, 0.45);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .steer-arrow {
+      font-size: 26px;
+      font-weight: 900;
+      color: rgba(140, 220, 255, 0.65);
+      pointer-events: none;
+      transition: color 0.1s, transform 0.1s;
+    }
+    .steer-knob {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #5be3ff, #1580d9);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.55);
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: transform 0.04s linear;
+    }
+    .steer-pad.left-active .steer-arrow.left {
+      color: #ffffff;
+      transform: scale(1.25);
+    }
+    .steer-pad.right-active .steer-arrow.right {
+      color: #ffffff;
+      transform: scale(1.25);
+    }
+
+    /* Right-Bottom Multi-Touch Pedals & Actions (>= 48px) */
+    .pedal-cluster {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, 68px);
+      grid-template-rows: 52px 68px;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .t-btn {
+      pointer-events: auto;
+      touch-action: none;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 14px;
+      background: rgba(10, 18, 34, 0.78);
+      color: #eef6ff;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.06s, background 0.08s, border-color 0.08s;
+      min-width: 48px;
+      min-height: 48px;
+    }
+    .t-btn.active {
+      transform: scale(0.93);
+    }
+    .t-btn-gas {
+      grid-column: 2;
+      grid-row: 2;
+      border-color: rgba(56, 255, 170, 0.65);
+      background: rgba(12, 42, 34, 0.78);
+      color: #7affc8;
+    }
+    .t-btn-gas.active {
+      background: rgba(35, 190, 120, 0.85);
+      color: #041910;
+    }
+    .t-btn-brake {
+      grid-column: 1;
+      grid-row: 2;
+      border-color: rgba(255, 90, 110, 0.65);
+      background: rgba(48, 14, 22, 0.78);
+      color: #ff99a8;
+    }
+    .t-btn-brake.active {
+      background: rgba(235, 65, 90, 0.85);
+      color: #ffffff;
+    }
+    .t-btn-boost {
+      grid-column: 2;
+      grid-row: 1;
+      border-color: rgba(255, 165, 30, 0.75);
+      background: rgba(52, 30, 8, 0.82);
+      color: #ffd070;
+    }
+    .t-btn-boost.active {
+      background: linear-gradient(135deg, #ffaa00, #ff5500);
+      color: #1a0800;
+    }
+    .t-btn-reset {
+      position: fixed;
+      left: 18px;
+      bottom: 118px; /* Separated from steering pad to prevent accidental taps */
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border-color: rgba(160, 190, 230, 0.45);
+      font-size: 10px;
+    }
+    .t-btn-reset.active {
+      background: rgba(90, 160, 255, 0.7);
     }
 
     /* Overlay Screens */
@@ -362,15 +573,17 @@
       pointer-events: auto;
       max-width: 590px;
       width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
       background: rgba(12, 20, 36, 0.94);
       border: 1px solid rgba(92, 214, 255, 0.45);
       border-radius: 16px;
-      padding: 30px 32px;
+      padding: 26px 28px;
       text-align: center;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(0, 195, 255, 0.18);
     }
     .modal h1 {
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 900;
       letter-spacing: 0.06em;
       background: linear-gradient(135deg, #ffffff 0%, #63e2ff 55%, #ff9d3b 100%);
@@ -380,9 +593,9 @@
     }
     .modal p {
       font-size: 14px;
-      line-height: 1.7;
+      line-height: 1.65;
       color: #bfd0ea;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .feature-list {
       text-align: left;
@@ -390,9 +603,9 @@
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 10px;
       padding: 12px 16px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       font-size: 13px;
-      line-height: 1.7;
+      line-height: 1.65;
       color: #d6e4f7;
     }
     .feature-list strong {
@@ -403,9 +616,9 @@
       z-index: 5;
       pointer-events: auto;
       touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
       display: inline-block;
       padding: 13px 36px;
+      min-height: 48px;
       font-size: 16px;
       font-weight: 800;
       letter-spacing: 0.08em;
@@ -428,7 +641,7 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .stat-box {
       background: rgba(255, 255, 255, 0.05);
@@ -449,14 +662,29 @@
 
     @media (max-width: 760px) {
       .controls-card { display: none; }
-      .mini-radar { width: 112px; height: 112px; }
-      .speed-card { min-width: 195px; padding: 10px 14px; }
-      .speed-num { font-size: 30px; }
+      .timer-box { min-width: 140px; }
+      .timer-limit { font-size: 24px; }
+      .target-value { font-size: 20px; }
+      .hud-card { padding: 7px 10px; }
+      #hud { padding: 10px 12px; }
+    }
+    @media (max-height: 480px) {
+      #hud { padding: 8px 12px; }
+      .hud-card { padding: 6px 10px; }
+      .timer-limit { font-size: 22px; }
+      .target-value { font-size: 19px; }
+      .meta-strip { display: none; }
+      .steer-pad { left: 12px; bottom: 12px; width: 152px; height: 74px; }
+      .t-btn-reset { left: 12px; bottom: 96px; }
+      .pedal-cluster { right: 12px; bottom: 12px; gap: 8px; }
     }
   </style>
 </head>
 <body class="modal-open">
   <canvas id="game-canvas"></canvas>
+
+  <!-- Portrait Orientation Hint -->
+  <div id="landscape-hint">📱 横画面（Landscape）でのプレイ推奨</div>
 
   <!-- Compact Top-Right Language Switcher -->
   <div id="lang-bar" role="group" aria-label="Language">
@@ -532,6 +760,23 @@
     </div>
   </div>
 
+  <!-- Touch Device Multi-Touch Racing Pad -->
+  <div id="touch-controls">
+    <div class="steer-pad" id="steer-pad">
+      <span class="steer-arrow left">◀</span>
+      <div class="steer-knob" id="steer-knob"></div>
+      <span class="steer-arrow right">▶</span>
+    </div>
+
+    <button type="button" class="t-btn t-btn-reset" id="btn-touch-reset">RESET</button>
+
+    <div class="pedal-cluster">
+      <button type="button" class="t-btn t-btn-boost" id="btn-touch-boost">BOOST</button>
+      <button type="button" class="t-btn t-btn-brake" id="btn-touch-brake">BRAKE</button>
+      <button type="button" class="t-btn t-btn-gas" id="btn-touch-gas">GAS</button>
+    </div>
+  </div>
+
   <!-- Start / Result Modal -->
   <div class="overlay" id="overlay">
     <div class="modal" id="modal-content">
@@ -565,7 +810,7 @@
     window.__TW_MODULE_LOADED__ = true;
 
     // =========================================================================
-    // 0. EXTENSIBLE I18N DICTIONARY (ja, en, ko, zh — add new keys anytime)
+    // 0. EXTENSIBLE I18N DICTIONARY (ja, en, ko, zh)
     // =========================================================================
     const I18N = {
       ja: {
@@ -597,6 +842,11 @@
         ctrlBrake: 'ブレーキ',
         ctrlBoost: 'ブースト',
         ctrlReset: '車両リセット',
+        landscapeHint: '📱 横画面（Landscape）でのプレイ推奨',
+        touchGas: 'GAS',
+        touchBrake: 'BRAKE',
+        touchBoost: 'BOOST',
+        touchReset: 'RESET',
         toastReset: '車両をリセットしました',
         toastArmored: '重装甲ターゲット！SHIFTブーストで高速体当たりせよ！',
         toastTrap: 'トラップ接触！ -2.0秒',
@@ -649,8 +899,13 @@
         ctrlBrake: 'Brake',
         ctrlBoost: 'Boost',
         ctrlReset: 'Reset Vehicle',
+        landscapeHint: '📱 Landscape mode recommended for best play',
+        touchGas: 'GAS',
+        touchBrake: 'BRAKE',
+        touchBoost: 'BOOST',
+        touchReset: 'RESET',
         toastReset: 'VEHICLE RESET',
-        toastArmored: 'ARMORED TARGET! Ram at high speed with SHIFT Boost!',
+        toastArmored: 'ARMORED TARGET! Ram at high speed with BOOST!',
         toastTrap: 'TRAP HIT! -2.0s',
         toastHazard: 'DANGER ZONE! -3.5s Respawning',
         toastShatter: 'SHATTER! +{bonus}s ({rem} left)',
@@ -701,8 +956,13 @@
         ctrlBrake: '브레이크',
         ctrlBoost: '부스트',
         ctrlReset: '차량 리셋',
+        landscapeHint: '📱 가로 화면(Landscape) 플레이 권장',
+        touchGas: 'GAS',
+        touchBrake: 'BRAKE',
+        touchBoost: 'BOOST',
+        touchReset: 'RESET',
         toastReset: '차량이 리셋되었습니다',
-        toastArmored: '중장갑 타겟! SHIFT 부스트로 고속 충돌하세요!',
+        toastArmored: '중장갑 타겟! BOOST로 고속 충돌하세요!',
         toastTrap: '트랩 충돌! -2.0초',
         toastHazard: '위험 구역 진입! -3.5초 강제 복귀',
         toastShatter: 'SHATTER! +{bonus}초 (남은 타겟 {rem}개)',
@@ -753,8 +1013,13 @@
         ctrlBrake: '刹车',
         ctrlBoost: '加速',
         ctrlReset: '重置车辆',
+        landscapeHint: '📱 建议使用横屏（Landscape）游玩',
+        touchGas: 'GAS',
+        touchBrake: 'BRAKE',
+        touchBoost: 'BOOST',
+        touchReset: 'RESET',
         toastReset: '车辆已重置',
-        toastArmored: '重装甲目标！请按住 SHIFT 加速高速撞击！',
+        toastArmored: '重装甲目标！请使用加速高速撞击！',
         toastTrap: '触碰陷阱！ -2.0秒',
         toastHazard: '进入危险区域！ -3.5秒 强制复位',
         toastShatter: 'SHATTER! +{bonus}秒（剩余 {rem} 个）',
@@ -990,7 +1255,7 @@
     ];
 
     // =========================================================================
-    // 2. PROCEDURAL WEB AUDIO SYNTHESIZER (BGM + ENGINE + SHATTER SE)
+    // 2. PROCEDURAL WEB AUDIO SYNTHESIZER
     // =========================================================================
     class ProceduralAudioEngine {
       constructor(twAudio) {
@@ -1286,13 +1551,14 @@
     }
 
     // =========================================================================
-    // 3. DOM REFERENCES & GAME STATE
+    // 3. DOM REFERENCES, TOUCH PAD STATE & GAME STATE
     // =========================================================================
     const canvas = document.getElementById('game-canvas');
     const radarCanvas = document.getElementById('radar-canvas');
     const radarCtx = radarCanvas.getContext('2d');
 
     const ui = {
+      landscapeHint: document.getElementById('landscape-hint'),
       langBtns: document.querySelectorAll('.lang-btn'),
       hudSector: document.getElementById('hud-sector'),
       hudBiome: document.getElementById('hud-biome'),
@@ -1326,12 +1592,104 @@
       lblStatShatter: document.getElementById('lbl-stat-shatter'),
       statSector: document.getElementById('stat-sector'),
       statShatter: document.getElementById('stat-shatter'),
-      btnStart: document.getElementById('btn-start')
+      btnStart: document.getElementById('btn-start'),
+      steerPad: document.getElementById('steer-pad'),
+      steerKnob: document.getElementById('steer-knob'),
+      btnTouchGas: document.getElementById('btn-touch-gas'),
+      btnTouchBrake: document.getElementById('btn-touch-brake'),
+      btnTouchBoost: document.getElementById('btn-touch-boost'),
+      btnTouchReset: document.getElementById('btn-touch-reset')
     };
+
+    // Detect touch device
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    if (isTouchDevice) {
+      document.body.classList.add('is-touch');
+    }
+
+    // Multi-touch racing pad state
+    const touchState = {
+      steer: 0, // -1 (right) .. +1 (left) matching vehicle steer sign
+      gas: false,
+      brake: false,
+      boost: false,
+      resetRequested: false,
+      steerPointerId: null
+    };
+
+    function updateSteerFromClientX(clientX) {
+      const rect = ui.steerPad.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const half = Math.max(20, rect.width * 0.42);
+      const normX = Math.max(-1, Math.min(1, (clientX - cx) / half)); // -1 left, +1 right
+      touchState.steer = -normX; // vehicle steer: +1 left, -1 right
+
+      const knobOffsetPx = normX * (rect.width * 0.34);
+      ui.steerKnob.style.transform = `translate(calc(-50% + ${knobOffsetPx.toFixed(1)}px), -50%)`;
+      ui.steerPad.classList.toggle('left-active', normX < -0.15);
+      ui.steerPad.classList.toggle('right-active', normX > 0.15);
+    }
+
+    function resetSteerPad() {
+      touchState.steer = 0;
+      touchState.steerPointerId = null;
+      ui.steerKnob.style.transform = 'translate(-50%, -50%)';
+      ui.steerPad.classList.remove('left-active', 'right-active');
+    }
+
+    ui.steerPad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      touchState.steerPointerId = e.pointerId;
+      if (ui.steerPad.setPointerCapture) ui.steerPad.setPointerCapture(e.pointerId);
+      updateSteerFromClientX(e.clientX);
+    });
+    ui.steerPad.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== touchState.steerPointerId) return;
+      e.preventDefault();
+      updateSteerFromClientX(e.clientX);
+    });
+    const endSteer = (e) => {
+      if (e.pointerId === touchState.steerPointerId) resetSteerPad();
+    };
+    ui.steerPad.addEventListener('pointerup', endSteer);
+    ui.steerPad.addEventListener('pointercancel', endSteer);
+
+    function bindTouchHoldButton(el, propName) {
+      const activePointers = new Set();
+      const sync = () => {
+        const down = activePointers.size > 0;
+        touchState[propName] = down;
+        el.classList.toggle('active', down);
+      };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        activePointers.add(e.pointerId);
+        if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+        sync();
+      });
+      const release = (e) => {
+        activePointers.delete(e.pointerId);
+        sync();
+      };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+    }
+
+    bindTouchHoldButton(ui.btnTouchGas, 'gas');
+    bindTouchHoldButton(ui.btnTouchBrake, 'brake');
+    bindTouchHoldButton(ui.btnTouchBoost, 'boost');
+
+    ui.btnTouchReset.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ui.btnTouchReset.classList.add('active');
+      touchState.resetRequested = true;
+    });
+    ui.btnTouchReset.addEventListener('pointerup', () => ui.btnTouchReset.classList.remove('active'));
+    ui.btnTouchReset.addEventListener('pointercancel', () => ui.btnTouchReset.classList.remove('active'));
 
     let sectorNumber = 1;
     let currentBiome = BIOMES[0];
-    let gameState = 'menu'; // 'menu' | 'playing' | 'gameover'
+    let gameState = 'menu';
     let sectorTimeLeft = 80;
     let totalElapsed = 0;
     let totalShattered = 0;
@@ -1376,6 +1734,12 @@
       ui.langBtns.forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.lang === currentLang);
       });
+
+      ui.landscapeHint.textContent = t('landscapeHint');
+      ui.btnTouchGas.textContent = t('touchGas');
+      ui.btnTouchBrake.textContent = t('touchBrake');
+      ui.btnTouchBoost.textContent = t('touchBoost');
+      ui.btnTouchReset.textContent = t('touchReset');
 
       ui.lblGravity.textContent = t('gravity');
       ui.lblSurface.textContent = t('surface');
@@ -1484,11 +1848,10 @@
       }
     });
 
-    // Apply initial translations immediately
     applyStaticTranslations();
 
     // =========================================================================
-    // 4. WEBGL ENGINE INIT (WITH WEBGL 1.0 & dFdx FALLBACK)
+    // 4. WEBGL ENGINE INIT & RESPONSIVE RESIZE/ROTATION HANDLER
     // =========================================================================
     const _origGetContext = canvas.getContext.bind(canvas);
     canvas.getContext = function (type, attrs) {
@@ -1529,6 +1892,22 @@
       initErrorKey = 'webglError';
       applyStaticTranslations();
     }
+
+    function syncViewportAndCamera() {
+      if (!game) return;
+      const w = window.innerWidth || canvas.clientWidth || 800;
+      const h = window.innerHeight || canvas.clientHeight || 600;
+      game.renderer.setSize(w, h);
+      if (scene && scene.camera) {
+        scene.camera.aspect = w / Math.max(1, h);
+        scene.camera.updateMatrices();
+      }
+    }
+
+    window.addEventListener('resize', syncViewportAndCamera);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(syncViewportAndCamera, 80);
+    });
 
     // =========================================================================
     // 5. PROCEDURAL SECTOR GENERATOR
@@ -1578,6 +1957,7 @@
 
       const cam = new TW.Camera3D({
         fov: 65,
+        aspect: (window.innerWidth || 800) / Math.max(1, window.innerHeight || 600),
         near: 0.3,
         far: 480,
         position: new TW.Vector3(0, 8, -102),
@@ -1684,6 +2064,7 @@
       buildArenaBounds();
 
       game.setScene(scene);
+      syncViewportAndCamera();
       resetVehicle();
       updateHUD();
     }
@@ -2253,17 +2634,28 @@
         if (gameState === 'playing') {
           const input = game.input;
 
+          // Combine Keyboard + Multi-Touch Racing Pad
           let throttle = 0;
-          if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp')) throttle += 1;
+          if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp') || touchState.gas) throttle += 1;
           if (input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown')) throttle -= 0.75;
 
-          let steer = 0;
+          const spdNow = vehicle.speedKmh;
+          let brake = 0;
+          if (input.isKeyDown('Space') || touchState.brake) {
+            if (touchState.brake && !touchState.gas && spdNow < 8) {
+              // On touch pad, holding BRAKE while stopped/slow engages reverse gear
+              throttle -= 0.75;
+            } else {
+              brake = 1;
+            }
+          }
+
+          let steer = touchState.steer;
           if (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft')) steer += 1;
           if (input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight')) steer -= 1;
+          steer = Math.max(-1, Math.min(1, steer));
 
-          const brake = input.isKeyDown('Space') ? 1 : 0;
-
-          const wantBoost = (input.isKeyDown('ShiftLeft') || input.isKeyDown('ShiftRight')) && throttle > 0;
+          const wantBoost = (input.isKeyDown('ShiftLeft') || input.isKeyDown('ShiftRight') || touchState.boost) && throttle > 0;
           isBoostingNow = false;
           if (wantBoost && boostFuel > 0.02) {
             isBoostingNow = true;
@@ -2275,7 +2667,8 @@
 
           vehicle.setControls(throttle, steer, brake);
 
-          if (input.isKeyPressed('KeyR')) {
+          if (input.isKeyPressed('KeyR') || touchState.resetRequested) {
+            touchState.resetRequested = false;
             resetVehicle();
             showToast(t('toastReset'), 1.0);
           }
