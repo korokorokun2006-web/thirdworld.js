@@ -371,7 +371,7 @@
     }
 
     /* =====================================================================
-       TOUCH RACING PAD (Visible ONLY on Touch Devices)
+       TOUCH RACING PAD (Visible ONLY on Touch Devices — Zero Overlap Layout)
        ===================================================================== */
     #touch-controls {
       display: none;
@@ -383,49 +383,141 @@
     body.is-touch #touch-controls {
       display: block;
     }
-    /* On touch devices: hide keyboard legend, move speedometer to bottom-center so pads never overlap */
+    body.is-touch .hud-top-right,
     body.is-touch .controls-card {
       display: none;
+    }
+    body.is-touch .speed-gauge {
+      display: none;
+    }
+    body.is-touch .speed-card {
+      min-width: 118px;
+      padding: 6px 12px;
+      gap: 0;
+      text-align: center;
+      justify-content: center;
+    }
+    body.is-touch .speed-num {
+      font-size: 24px;
+    }
+    body.is-touch .boost-bar-wrap {
+      width: 94px;
+      margin-top: 5px;
+    }
+    body.is-touch .mini-radar {
+      position: fixed;
+      top: 46px;
+      right: 12px;
+      width: 72px;
+      height: 72px;
+    }
+    body.is-touch .hud-top {
+      justify-content: flex-start;
+      gap: 8px;
+      padding-right: 148px; /* Reserve top-right for #lang-bar & .mini-radar */
     }
     body.is-touch .hud-bottom {
       justify-content: center;
       align-items: flex-end;
-      padding-bottom: 4px;
+      padding-bottom: 2px;
     }
-    body.is-touch .mini-radar {
-      position: fixed;
-      top: 52px;
-      right: 14px;
-      width: 96px;
-      height: 96px;
+
+    /* Portrait Phone Layout: move speed-card to upper row below top HUD so bottom is 100% free for pads */
+    @media (orientation: portrait) and (max-width: 900px) {
+      #landscape-hint {
+        left: 12px;
+        top: 8px;
+        transform: none;
+        max-width: calc(100vw - 178px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 10px;
+        padding: 4px 10px;
+      }
+      #lang-bar {
+        top: 6px;
+        right: 10px;
+      }
+      body.is-touch #hud {
+        padding: 36px 10px 10px;
+      }
+      body.is-touch .hud-top {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px;
+        padding-right: 0;
+      }
+      body.is-touch .timer-box {
+        min-width: 128px;
+      }
+      body.is-touch .timer-limit {
+        font-size: 22px;
+      }
+      body.is-touch .target-value {
+        font-size: 19px;
+      }
+      body.is-touch .meta-strip {
+        display: none;
+      }
+      body.is-touch .speed-card {
+        position: fixed;
+        top: 112px;
+        left: 10px;
+        min-width: 120px;
+      }
+      body.is-touch .mini-radar {
+        top: 112px;
+        right: 10px;
+        width: 72px;
+        height: 72px;
+      }
+      body.is-touch #toast-area {
+        top: 192px;
+      }
     }
-    body.is-touch .speed-card {
-      min-width: 185px;
-      padding: 8px 14px;
-      gap: 10px;
-    }
-    body.is-touch .speed-gauge {
-      width: 58px;
-      height: 58px;
-    }
-    body.is-touch .speed-gauge svg {
-      width: 58px;
-      height: 58px;
-    }
-    body.is-touch .speed-num {
-      font-size: 28px;
-    }
-    body.is-touch .boost-bar-wrap {
-      width: 96px;
+
+    /* Landscape Phone Layout */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #hud {
+        padding: 8px 12px;
+      }
+      #lang-bar {
+        top: 8px;
+        right: 12px;
+      }
+      .hud-card {
+        padding: 6px 10px;
+      }
+      .timer-box {
+        min-width: 130px;
+      }
+      .timer-limit {
+        font-size: 21px;
+      }
+      .target-value {
+        font-size: 18px;
+      }
+      .meta-strip {
+        display: none;
+      }
+      body.is-touch .mini-radar {
+        top: 42px;
+        right: 12px;
+        width: 66px;
+        height: 66px;
+      }
+      body.is-touch #toast-area {
+        top: 74px;
+      }
     }
 
     /* Left-Bottom Virtual Steering Wheel / Pad */
     .steer-pad {
       position: fixed;
-      left: 18px;
-      bottom: 18px;
-      width: 168px;
-      height: 82px;
+      left: 14px;
+      bottom: 14px;
+      width: 148px;
+      height: 72px;
       border-radius: 18px;
       background: rgba(8, 16, 30, 0.72);
       border: 2px solid rgba(90, 200, 255, 0.45);
@@ -435,19 +527,19 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 14px;
+      padding: 0 12px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
     .steer-arrow {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       color: rgba(140, 220, 255, 0.65);
       pointer-events: none;
       transition: color 0.1s, transform 0.1s;
     }
     .steer-knob {
-      width: 54px;
-      height: 54px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #5be3ff, #1580d9);
       border: 2px solid #ffffff;
@@ -471,12 +563,12 @@
     /* Right-Bottom Multi-Touch Pedals & Actions (>= 48px) */
     .pedal-cluster {
       position: fixed;
-      right: 18px;
-      bottom: 18px;
+      right: 14px;
+      bottom: 14px;
       display: grid;
-      grid-template-columns: repeat(2, 68px);
-      grid-template-rows: 52px 68px;
-      gap: 10px;
+      grid-template-columns: repeat(2, 60px);
+      grid-template-rows: 48px 60px;
+      gap: 8px;
       pointer-events: none;
     }
     .t-btn {
@@ -486,7 +578,7 @@
       border-radius: 14px;
       background: rgba(10, 18, 34, 0.78);
       color: #eef6ff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.05em;
       display: flex;
@@ -537,10 +629,10 @@
     }
     .t-btn-reset {
       position: fixed;
-      left: 18px;
-      bottom: 118px; /* Separated from steering pad to prevent accidental taps */
-      width: 52px;
-      height: 52px;
+      left: 14px;
+      bottom: 98px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       border-color: rgba(160, 190, 230, 0.45);
       font-size: 10px;
