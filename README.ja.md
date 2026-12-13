@@ -3,7 +3,9 @@
 [English](./README.md) | **日本語** | [한국어](./README.ko.md)
 
 [![Zero Dependencies/WebGL Native/Zero-GC](./banner-3d.jpg)](https://korokorokun2006-web.github.io/thirdworld.js/)
-[![License: MIT](./LICENSE)](LICENSE)
+[![License(English): MIT](./LICENSE)](LICENSE)
+[![License(日本語): MIT](./LICENSE.ja)](LICENSE.ja)
+[![License(한국어): MIT](./LICENSE.ko)](LICENSE.ko)
 
 **外部ライブラリ依存ゼロ・ピュア3DネイティブWebGLゲームエンジン。**
 Three.jsやBabylon.js、外部物理エンジンを一切使わずゼロから構築。PBR-Lite（メタリック・ラフネス）シェーディング、PCFシャドウマップ、GPUインスタンシング、GPUスキニング＆glTF 2.0 / GLB / OBJローダー、15軸SAT OBB物理、レイキャストビークル、3Dボロノイ破砕、斜め近クリップ面付きシームレスポータル、動的日本語3D UIまでを単一ファイルに統合しています。
