@@ -2,10 +2,8 @@
 
 [English](./README.md) | **日本語**
 
-[![Zero Dependencies](https://shields.io)](https://korokorokun2006-web.github.io/thirdworld.js/)
-[![WebGL Native](https://shields.io)](https://korokorokun2006-web.github.io/thirdworld.js/)
-[![Zero-GC](https://shields.io)](https://korokorokun2006-web.github.io/thirdworld.js/)
-[![License: MIT](https://shields.io)](LICENSE)
+[![Zero Dependencies/WebGL Native/Zero-GC](./banner-3d.jpg)](https://korokorokun2006-web.github.io/thirdworld.js/)
+[![License: MIT](./LICENSE)](LICENSE)
 
 **外部ライブラリ依存ゼロ・ピュア3DネイティブWebGLゲームエンジン。**
 Three.jsやBabylon.js、外部物理エンジンを一切使わずゼロから構築。PBR-Lite（メタリック・ラフネス）シェーディング、PCFシャドウマップ、GPUインスタンシング、GPUスキニング＆glTF 2.0 / GLB / OBJローダー、15軸SAT OBB物理、レイキャストビークル、3Dボロノイ破砕、斜め近クリップ面付きシームレスポータル、動的日本語3D UIまでを単一ファイルに統合しています。
