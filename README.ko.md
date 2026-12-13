@@ -3,7 +3,9 @@
 [English](./README.md) | [日本語](./README.ja.md) | **한국어**
 
 [![Zero Dependencies/WebGL Native/Zero-GC](./banner-3d.jpg)](https://korokorokun2006-web.github.io/thirdworld.js/)
-[![License: MIT](./LICENSE)](LICENSE)
+[![License(English): MIT](./LICENSE)](LICENSE)
+[![License(日本語): MIT](./LICENSE.ja)](LICENSE.ja)
+[![License(한국어): MIT](./LICENSE.ko)](LICENSE.ko)
 
 **외부 라이브러리 의존성 제로 · 순수 3D 네이티브 WebGL 게임 엔진.**
 Three.js나 Babylon.js, 외부 물리 엔진을 전혀 사용하지 않고 바닥부터 구축했습니다. PBR-Lite 메탈릭/러프니스 셰이딩, PCF 섀도우 매핑, GPU 인스턴싱, GPU 스켈레탈 스키닝 + glTF 2.0 / GLB / OBJ 로더, 15축 SAT OBB 물리 엔진, 레이캐스트 비히클, 보로노이 3D 파쇄, 경사 클리핑(Oblique-clipped) 심리스 포털, 동적 다국어/한글 3D UI까지 통합되어 있습니다.
