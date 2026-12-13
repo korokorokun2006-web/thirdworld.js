@@ -11,10 +11,10 @@
 Built from scratch without Three.js, Babylon.js, or external physics engines—featuring PBR-lite metallic/roughness shading, PCF shadow mapping, GPU instancing, GPU skeletal skinning + glTF 2.0 / GLB / OBJ loaders, 15-axis SAT OBB physics, raycast vehicles, Voronoi 3D fracture, oblique-clipped seamless portals, and dynamic Japanese 3D UI.
 
 > Part of the **Dimensional Trilogy**:
-> - **Secondworld.js (`SW`)** — Pure 2D WebGL Game Engine
-> - **Thirdworld.js (`TW`)** — Pure 3D WebGL Game Engine *(This Repository)*
-> - **Fourworld.js (`FW`)** — Pure 4D WebGL Game Engine
-
+> - **Secondworld.js (`SW`)** — Pure 2D WebGL Game Engine ([![Secondworld.js](https://shields.io)](https://github.com/korokorokun2006-web/secondworld.js))
+> - **Thirdworld.js (`TW`)** — Pure 3D WebGL Game Engine ([![Thirdworld.js](https://shields.io)](https://github.com/korokorokun2006-web/thirdworld.js
+))
+> - **Fourworld.js (`FW`)** — Pure 4D WebGL Game Engine ([![Fourworld.js](https://shields.io)](https://github.com/korokorokun2006-web/fourworld.js))
 ---
 
 ## ✨ Key Features
