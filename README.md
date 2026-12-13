@@ -2,10 +2,8 @@
 
 **English** | [日本語](./README.ja.md)
 
-[![Zero Dependencies](https://shields.io)](https://korokorokun2006-web.github.io/thirdworld.js/)
-[![WebGL Native](https://shields.io)](https://korokorokun2006-web.github.io/thirdworld.js/)
-[![Zero-GC](https://shields.io)](https://korokorokun2006-web.github.io/thirdworld.js/)
-[![License: MIT](https://shields.io)](LICENSE)
+[![Zero Dependencies/WebGL Native/Zero-GC](./banner-3d.jpg)](https://github.com/korokorokun2006-web/thirdworld.js)
+[![License: MIT](./LICENSE)](LICENSE)
 
 **A pure, zero-dependency 3D native WebGL game engine.**
 Built from scratch without Three.js, Babylon.js, or external physics engines—featuring PBR-lite metallic/roughness shading, PCF shadow mapping, GPU instancing, GPU skeletal skinning + glTF 2.0 / GLB / OBJ loaders, 15-axis SAT OBB physics, raycast vehicles, Voronoi 3D fracture, oblique-clipped seamless portals, and dynamic Japanese 3D UI.
