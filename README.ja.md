@@ -11,9 +11,9 @@
 Three.jsやBabylon.js、外部物理エンジンを一切使わずゼロから構築。PBR-Lite（メタリック・ラフネス）シェーディング、PCFシャドウマップ、GPUインスタンシング、GPUスキニング＆glTF 2.0 / GLB / OBJローダー、15軸SAT OBB物理、レイキャストビークル、3Dボロノイ破砕、斜め近クリップ面付きシームレスポータル、動的日本語3D UIまでを単一ファイルに統合しています。
 
 > **Dimensional Trilogy（次元三部作）**:
-> - **Secondworld.js (`SW`)** — 純粋2D WebGLゲームエンジン
-> - **Thirdworld.js (`TW`)** — 純粋3D WebGLゲームエンジン *（本リポジトリ）*
-> - **Fourworld.js (`FW`)** — 純粋4D WebGLゲームエンジン
+> - **Secondworld.js (`SW`)** — 純粋2D WebGLゲームエンジン([![Secondworld.js](https://shields.io)](https://github.com/korokorokun2006-web/secondworld.js))
+> - **Thirdworld.js (`TW`)** — 純粋3D WebGLゲームエンジン([![Thirdworld.js](https://shields.io)](https://github.com/korokorokun2006-web/thirdworld.js))
+> - **Fourworld.js (`FW`)** — 純粋4D WebGLゲームエンジン([![Fourworld.js](https://shields.io)](https://github.com/korokorokun2006-web/fourworld.js))
 
 ---
 
