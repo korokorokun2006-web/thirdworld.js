@@ -770,6 +770,168 @@
       .t-btn-reset { left: 12px; bottom: 96px; }
       .pedal-cluster { right: 12px; bottom: 12px; gap: 8px; }
     }
+
+    /* Demo Version Corner Badge (Only shown when IS_DEMO_MODE === true) */
+    #demo-badge {
+      position: fixed;
+      bottom: 14px;
+      left: 186px;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(8, 14, 26, 0.82);
+      border: 1px solid rgba(92, 214, 255, 0.4);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      font-size: 11px;
+      color: #cfe3ff;
+    }
+    #demo-badge.visible {
+      display: flex;
+    }
+    .demo-badge-label {
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #7ee7ff;
+      white-space: nowrap;
+    }
+    .demo-badge-timer {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      background: rgba(0, 229, 255, 0.16);
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+    .demo-badge-timer.warning {
+      color: #ff6b81;
+      border-color: rgba(255, 90, 120, 0.65);
+      background: rgba(255, 60, 90, 0.2);
+    }
+    .demo-badge-cta {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #00e5ff, #ff4fd8);
+      color: #050b14;
+      font-weight: 800;
+      font-size: 10px;
+      text-decoration: none;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .demo-badge-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 16px rgba(255, 79, 216, 0.55);
+    }
+
+    @media (max-width: 960px) {
+      #demo-badge {
+        left: 14px;
+        bottom: 176px;
+      }
+    }
+    body.is-touch #demo-badge {
+      left: auto;
+      right: 12px;
+      bottom: auto;
+      top: 116px;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 5px 8px;
+      font-size: 10px;
+      max-width: 175px;
+    }
+    @media (orientation: portrait) and (max-width: 900px) {
+      body.is-touch #demo-badge {
+        top: 192px;
+        right: 10px;
+      }
+    }
+
+    /* Demo Purchase CTA Lock Modal */
+    #demo-lock-overlay {
+      z-index: 35;
+      background: radial-gradient(circle at center, rgba(16, 12, 36, 0.84), rgba(4, 7, 15, 0.96));
+    }
+    .demo-lock-modal {
+      border-color: rgba(255, 79, 216, 0.55);
+      box-shadow: 0 22px 64px rgba(0, 0, 0, 0.78), 0 0 46px rgba(0, 229, 255, 0.24), 0 0 28px rgba(255, 79, 216, 0.2);
+    }
+    .demo-lock-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ff8ef0;
+      background: rgba(255, 79, 216, 0.14);
+      border: 1px solid rgba(255, 79, 216, 0.5);
+    }
+    .demo-lock-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .btn-neon-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 380px;
+      min-height: 50px;
+      padding: 13px 26px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #040a14;
+      background: linear-gradient(135deg, #56e4ff 0%, #00f5b8 48%, #ff6be6 100%);
+      box-shadow: 0 0 26px rgba(0, 229, 255, 0.5), 0 8px 24px rgba(255, 79, 216, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-neon-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 34px rgba(0, 229, 255, 0.72), 0 12px 28px rgba(255, 79, 216, 0.5);
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 9px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(140, 195, 255, 0.4);
+      background: rgba(255, 255, 255, 0.06);
+      color: #d6e6ff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(92, 214, 255, 0.16);
+      border-color: rgba(92, 214, 255, 0.75);
+    }
   </style>
 </head>
 <body class="modal-open">
@@ -869,6 +1031,13 @@
     </div>
   </div>
 
+  <!-- Unobtrusive Demo Version Corner Badge -->
+  <div id="demo-badge">
+    <span class="demo-badge-label" id="demo-badge-label">DEMO VERSION (Max 10min / Sector 1-3)</span>
+    <span class="demo-badge-timer" id="demo-badge-timer">10:00</span>
+    <a class="demo-badge-cta" id="demo-badge-cta" href="https://YOUR_USERNAME.itch.io/YOUR_GAME" target="_blank" rel="noopener noreferrer">Get Full Version ($1.99)</a>
+  </div>
+
   <!-- Start / Result Modal -->
   <div class="overlay" id="overlay">
     <div class="modal" id="modal-content">
@@ -880,6 +1049,20 @@
         <div class="stat-box"><div class="k" id="lbl-stat-shatter">TOTAL SHATTERED</div><div class="v" id="stat-shatter">0</div></div>
       </div>
       <button type="button" class="btn-primary" id="btn-start">START DRIVE</button>
+    </div>
+  </div>
+
+  <!-- Demo Purchase CTA Lock Modal -->
+  <div class="overlay hidden" id="demo-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="demo-lock-title">
+    <div class="modal demo-lock-modal">
+      <div class="demo-lock-pill" id="demo-lock-pill">DEMO LIMIT REACHED</div>
+      <h1 id="demo-lock-title">無料デモ版はここまで！</h1>
+      <p id="demo-lock-desc"></p>
+      <div class="feature-list" id="demo-lock-benefits"></div>
+      <div class="demo-lock-actions">
+        <a class="btn-neon-cta" id="btn-buy-full" href="https://YOUR_USERNAME.itch.io/YOUR_GAME" target="_blank" rel="noopener noreferrer">itch.io で完全版を購入 ($1.99)</a>
+        <button type="button" class="btn-secondary" id="btn-replay-demo">もう一度デモを最初から遊ぶ</button>
+      </div>
     </div>
   </div>
 
@@ -900,6 +1083,14 @@
   <script type="module">
     import { TW } from './thirdworld.js';
     window.__TW_MODULE_LOADED__ = true;
+
+    // =========================================================================
+    // BUILD MODE & STORE CONFIGURATION
+    // =========================================================================
+    const IS_DEMO_MODE = true; // true: Cloudflare Free Demo | false: itch.io Full Unlimited Version ($1.99)
+    const DEMO_TIME_LIMIT_SEC = 600; // 10 minutes = 600 seconds
+    const DEMO_MAX_SECTOR = 3;
+    const ITCH_STORE_URL = "https://unlimited-game-maker.itch.io/HYPER-SHATTER-4WD(3D)";
 
     // =========================================================================
     // 0. EXTENSIBLE I18N DICTIONARY (ja, en, ko, zh)
@@ -960,7 +1151,21 @@
         biome_asteroid: '低重力アステロイド帯',
         surface_asteroid: '低重力ダスト',
         biome_ruins: '霧深い古代モノリス遺跡',
-        surface_ruins: '苔むした石畳'
+        surface_ruins: '苔むした石畳',
+        demoBadgeLabel: 'DEMO VERSION (Max 10min / Sector 1-3)',
+        demoBadgeCta: 'Get Full Version ($1.99)',
+        demoLockPill: 'DEMO LIMIT REACHED',
+        demoLockTitleSector: '無料デモ版はここまで！（SECTOR 3 クリア）',
+        demoLockTitleTime: '無料デモ版のプレイ時間（10分）に達しました！',
+        demoLockDesc: '完全版（$1.99）では時間無制限、無限のステージ、すべての機能がアンロックされます。',
+        demoBenefit1Title: 'プレイ時間無制限',
+        demoBenefit1Body: '10分制限なしで好きなだけ無限ドライブ',
+        demoBenefit2Title: '無限セクター解放',
+        demoBenefit2Body: 'SECTOR 4以降も続くプロシージャル次元と高難度バイオーム',
+        demoBenefit3Title: '全機能フルアンロック',
+        demoBenefit3Body: 'すべての4WD物理・ボロノイ破砕・BGMを制限なしで体験',
+        demoBuyCta: 'itch.io で完全版を購入 ($1.99)',
+        demoReplayBtn: 'もう一度デモを最初から遊ぶ'
       },
       en: {
         title: 'HYPER SHATTER 4WD',
@@ -1017,7 +1222,21 @@
         biome_asteroid: 'LOW-G ASTEROID BELT',
         surface_asteroid: 'LOW-G DUST',
         biome_ruins: 'MISTY MONOLITH RUINS',
-        surface_ruins: 'MOSS STONE'
+        surface_ruins: 'MOSS STONE',
+        demoBadgeLabel: 'DEMO VERSION (Max 10min / Sector 1-3)',
+        demoBadgeCta: 'Get Full Version ($1.99)',
+        demoLockPill: 'DEMO LIMIT REACHED',
+        demoLockTitleSector: 'DEMO LIMIT REACHED! (SECTOR 3 CLEARED)',
+        demoLockTitleTime: 'DEMO TIME LIMIT (10 MIN) REACHED!',
+        demoLockDesc: 'Unlock unlimited playtime, infinite procedural sectors, and all features in the Full Version ($1.99).',
+        demoBenefit1Title: 'Unlimited Playtime',
+        demoBenefit1Body: 'Drive as long as you want with no 10-minute timer',
+        demoBenefit2Title: 'Infinite Sectors 4+',
+        demoBenefit2Body: 'Keep warping endlessly through escalating procedural realms',
+        demoBenefit3Title: 'All Features Unlocked',
+        demoBenefit3Body: 'Full 4WD physics, Voronoi destruction, and procedural BGM',
+        demoBuyCta: 'Get Full Version on itch.io ($1.99)',
+        demoReplayBtn: 'Replay Demo'
       },
       ko: {
         title: 'HYPER SHATTER 4WD',
@@ -1074,7 +1293,21 @@
         biome_asteroid: '저중력 소행성대',
         surface_asteroid: '저중력 더스트',
         biome_ruins: '안개 낀 고대 모노리스 유적',
-        surface_ruins: '이끼 낀 석판'
+        surface_ruins: '이끼 낀 석판',
+        demoBadgeLabel: 'DEMO VERSION (Max 10min / Sector 1-3)',
+        demoBadgeCta: 'Get Full Version ($1.99)',
+        demoLockPill: 'DEMO LIMIT REACHED',
+        demoLockTitleSector: '무료 데모 버전은 여기까지! (SECTOR 3 클리어)',
+        demoLockTitleTime: '무료 데모 플레이 시간(10분)에 도달했습니다!',
+        demoLockDesc: '완전판($1.99)에서는 시간 무제한, 무한 스테이지, 모든 기능이 잠금 해제됩니다.',
+        demoBenefit1Title: '무제한 플레이 시간',
+        demoBenefit1Body: '10분 제한 없이 원하는 만큼 계속 주행',
+        demoBenefit2Title: '무한 섹터 잠금 해제',
+        demoBenefit2Body: 'SECTOR 4 이후로도 끝없이 이어지는 프로시저럴 차원',
+        demoBenefit3Title: '모든 기능 완전 개방',
+        demoBenefit3Body: '모든 4WD 물리, 보로노이 파괴, 프로시저럴 BGM 무제한 체험',
+        demoBuyCta: 'itch.io에서 완전판 구매 ($1.99)',
+        demoReplayBtn: '데모 처음부터 다시 플레이'
       },
       zh: {
         title: 'HYPER SHATTER 4WD',
@@ -1131,7 +1364,21 @@
         biome_asteroid: '低重力小行星带',
         surface_asteroid: '低重力尘埃',
         biome_ruins: '迷雾古代巨石遗迹',
-        surface_ruins: '苔藓石板'
+        surface_ruins: '苔藓石板',
+        demoBadgeLabel: 'DEMO VERSION (Max 10min / Sector 1-3)',
+        demoBadgeCta: 'Get Full Version ($1.99)',
+        demoLockPill: 'DEMO LIMIT REACHED',
+        demoLockTitleSector: '免费试玩版到此为止！（已通关 SECTOR 3）',
+        demoLockTitleTime: '已达到免费试玩版 10 分钟游玩时间上限！',
+        demoLockDesc: '完整版（$1.99）将解锁无限游玩时间、无限关卡以及全部游戏功能。',
+        demoBenefit1Title: '无限游玩时间',
+        demoBenefit1Body: '解除 10 分钟限制，随时畅享极速狂飙',
+        demoBenefit2Title: '无限次元关卡',
+        demoBenefit2Body: '突破 SECTOR 3 限制，挑战无限生成的更高难度维度',
+        demoBenefit3Title: '全功能完整解锁',
+        demoBenefit3Body: '无限制体验完整 4WD 物理、沃罗诺伊破碎与动态 BGM',
+        demoBuyCta: '在 itch.io 购买完整版 ($1.99)',
+        demoReplayBtn: '重新开始试玩版'
       }
     };
 
@@ -1690,7 +1937,18 @@
       btnTouchGas: document.getElementById('btn-touch-gas'),
       btnTouchBrake: document.getElementById('btn-touch-brake'),
       btnTouchBoost: document.getElementById('btn-touch-boost'),
-      btnTouchReset: document.getElementById('btn-touch-reset')
+      btnTouchReset: document.getElementById('btn-touch-reset'),
+      demoBadge: document.getElementById('demo-badge'),
+      demoBadgeLabel: document.getElementById('demo-badge-label'),
+      demoBadgeTimer: document.getElementById('demo-badge-timer'),
+      demoBadgeCta: document.getElementById('demo-badge-cta'),
+      demoLockOverlay: document.getElementById('demo-lock-overlay'),
+      demoLockPill: document.getElementById('demo-lock-pill'),
+      demoLockTitle: document.getElementById('demo-lock-title'),
+      demoLockDesc: document.getElementById('demo-lock-desc'),
+      demoLockBenefits: document.getElementById('demo-lock-benefits'),
+      btnBuyFull: document.getElementById('btn-buy-full'),
+      btnReplayDemo: document.getElementById('btn-replay-demo')
     };
 
     // Detect touch device
@@ -1792,6 +2050,8 @@
     let initErrorKey = null;
     let portalOpen = false;
     let lastBounceTime = 0;
+    let demoPlaySeconds = 0;
+    let demoLockReason = 'sector';
 
     let game = null;
     let audioEngine = null;
@@ -1870,6 +2130,26 @@
         ui.statSector.textContent = sectorNumber;
         ui.statShatter.textContent = totalShattered;
         ui.btnStart.textContent = t('btnRetry');
+      }
+
+      if (IS_DEMO_MODE) {
+        ui.demoBadge.classList.add('visible');
+        ui.demoBadgeLabel.textContent = t('demoBadgeLabel');
+        ui.demoBadgeCta.textContent = t('demoBadgeCta');
+        ui.demoBadgeCta.href = ITCH_STORE_URL;
+
+        ui.demoLockPill.textContent = t('demoLockPill');
+        ui.demoLockTitle.textContent = demoLockReason === 'time' ? t('demoLockTitleTime') : t('demoLockTitleSector');
+        ui.demoLockDesc.textContent = t('demoLockDesc');
+        ui.demoLockBenefits.innerHTML =
+          `<div>・<strong>${t('demoBenefit1Title')}</strong>：${t('demoBenefit1Body')}</div>` +
+          `<div>・<strong>${t('demoBenefit2Title')}</strong>：${t('demoBenefit2Body')}</div>` +
+          `<div>・<strong>${t('demoBenefit3Title')}</strong>：${t('demoBenefit3Body')}</div>`;
+        ui.btnBuyFull.textContent = t('demoBuyCta');
+        ui.btnBuyFull.href = ITCH_STORE_URL;
+        ui.btnReplayDemo.textContent = t('demoReplayBtn');
+      } else {
+        ui.demoBadge.classList.remove('visible');
       }
 
       if (scene) updateHUD();
@@ -2623,6 +2903,12 @@
       ui.hudElapsed.textContent = formatTime(totalElapsed);
       ui.hudTotalShatter.textContent = totalShattered;
 
+      if (IS_DEMO_MODE && ui.demoBadgeTimer) {
+        const demoRem = Math.max(0, DEMO_TIME_LIMIT_SEC - demoPlaySeconds);
+        ui.demoBadgeTimer.textContent = formatDemoTimer(demoRem);
+        ui.demoBadgeTimer.classList.toggle('warning', demoRem <= 60);
+      }
+
       if (sectorTimeLeft <= 15 && gameState === 'playing') {
         ui.hudTimeLeft.classList.add('warning');
       } else {
@@ -2692,6 +2978,46 @@
         radarCtx.fill();
       }
     }
+
+    function formatDemoTimer(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function openDemoLockModal(reason) {
+      if (!IS_DEMO_MODE || gameState === 'demo_locked') return;
+      demoLockReason = reason || 'sector';
+      gameState = 'demo_locked';
+      if (audioEngine) audioEngine.updateVehicleSound(0, false, false);
+      ui.overlay.classList.add('hidden');
+      ui.demoLockOverlay.classList.remove('hidden');
+      document.body.classList.add('modal-open');
+      applyStaticTranslations();
+    }
+
+    function replayDemo() {
+      if (!game) return;
+      sectorNumber = 1;
+      demoPlaySeconds = 0;
+      totalElapsed = 0;
+      totalShattered = 0;
+      buildSector(1);
+      ui.demoLockOverlay.classList.add('hidden');
+      ui.overlay.classList.add('hidden');
+      document.body.classList.remove('modal-open');
+      gameState = 'playing';
+      if (audioEngine) audioEngine.start();
+      showToast(`${t('sectorPrefix')} 01 // ${t(`biome_${currentBiome.id}`)}`, 2.2);
+      updateHUD();
+    }
+
+    ui.btnReplayDemo.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      replayDemo();
+    });
 
     function openGameOverModal() {
       gameState = 'gameover';
@@ -2806,8 +3132,12 @@
           if (portalOpen && exitPortal) {
             const distPortal = chassis.position.distanceTo(exitPortal.position);
             if (distPortal < 5.0) {
-              sectorNumber++;
               game.audio.playTone(320, 0.35, 'sine', 0.32, null, 960);
+              if (IS_DEMO_MODE && sectorNumber >= DEMO_MAX_SECTOR) {
+                openDemoLockModal('sector');
+                return;
+              }
+              sectorNumber++;
               buildSector(sectorNumber);
               showToast(t('toastWarp', {
                 sector: String(sectorNumber).padStart(2, '0'),
@@ -2818,6 +3148,15 @@
           }
 
           totalElapsed += dt;
+          if (IS_DEMO_MODE) {
+            demoPlaySeconds += dt;
+            if (demoPlaySeconds >= DEMO_TIME_LIMIT_SEC) {
+              demoPlaySeconds = DEMO_TIME_LIMIT_SEC;
+              openDemoLockModal('time');
+              return;
+            }
+          }
+
           sectorTimeLeft -= dt;
           if (sectorTimeLeft <= 0) {
             sectorTimeLeft = 0;
