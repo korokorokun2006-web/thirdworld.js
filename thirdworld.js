@@ -3,7 +3,7 @@
  *
  * MIT License
  *
- * Copyright (c) 2026 Thirdworld.js Contributors
+ * Copyright (c) 2026 Unlilmited Game Maker
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
